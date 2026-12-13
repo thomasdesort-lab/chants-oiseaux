@@ -1,0 +1,1362 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14332e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chants d’oiseaux">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%A6%3C/text%3E%3C/svg%3E">
+<title>Chants d’oiseaux – entraînement</title>
+<style>
+:root{--bg:#e8eee9;--card:#f7faf7;--ink:#14332e;--mute:#5b7069;--acc:#1f6f5c;--ok:#2e7d32;--ko:#b3402a;--line:#c5d2ca}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1c19;--card:#172a26;--ink:#e4efe9;--mute:#93aaa2;--acc:#5fc2a6;--ok:#6fcf74;--ko:#ff8a73;--line:#2b4540}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Georgia,"Times New Roman",serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:8px 0 4px;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 14px;font-size:.95rem}
+nav{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+nav button{flex:1;padding:10px 6px;font-size:.92rem;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;border-radius:8px;cursor:pointer}
+nav button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,audio:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.choices{display:grid;gap:8px;margin-top:12px}
+.choices button{padding:12px 14px;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px}
+.choices button:hover:not(:disabled){border-color:var(--acc)}
+.choices .good{background:var(--ok);color:#fff;border-color:var(--ok)}
+.choices .bad{background:var(--ko);color:#fff;border-color:var(--ko)}
+.choices small{font-style:italic;opacity:.8}
+audio{width:100%}
+.btn{padding:10px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff}
+.btn.alt{background:transparent;color:var(--acc)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.score{color:var(--mute);font-size:.95rem;margin-bottom:8px}
+.info{font-size:.92rem;color:var(--mute);margin-top:10px}
+.info a{color:var(--acc)}
+.err{color:var(--ko)}
+input[type=text],input[type=password],select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.sp{flex-wrap:wrap;display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.sp label{flex:1;cursor:pointer}
+.sp i{color:var(--mute);font-size:.85rem}
+.sp input{width:20px;height:20px;accent-color:var(--acc)}
+.sp button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:6px;padding:4px 10px}
+.hid{display:none}
+details{border-bottom:1px solid var(--line);padding:2px 0}summary{cursor:pointer;padding:10px 0}summary i{color:var(--mute);font-size:.9rem;margin-left:6px}.gb{padding:6px 10px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:6px}.sp select{width:auto;padding:4px 6px;font-size:.85rem}.ed{padding:6px 0 12px 30px;border-bottom:1px solid var(--line)}.ed select,.ed input{margin:4px 0}.sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.sug button{padding:6px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;font:inherit;font-size:.92rem}.sug button i{color:var(--mute);font-size:.8rem}.sug button.on,.sug button:hover{border-color:var(--acc)}.sug button.on{background:var(--acc);color:#fff}.sug button.on i{color:#fff}.choices button:disabled{color:var(--ink);opacity:.8}.choices button.good:disabled,.choices button.bad:disabled{color:#fff;opacity:1}</style>
+</head>
+<body>
+<main>
+<h1>Chants d’oiseaux</h1>
+<p class="sub">Enregistrements européens de xeno-canto, espèces observées en France.</p>
+<div id="warn" class="card err hid" role="alert"></div>
+<nav role="tablist">
+<button role="tab" data-t="quiz" aria-selected="true">Quiz</button>
+<button role="tab" data-t="tr" aria-selected="false">Entraînement</button>
+<button role="tab" data-t="esp" aria-selected="false">Espèces</button>
+<button role="tab" data-t="hist" aria-selected="false">Historique</button>
+<button role="tab" data-t="set" aria-selected="false">Réglages</button>
+</nav>
+
+<section id="quiz">
+<div class="card" id="qcfg" style="padding:10px 16px"><label for="qpre" class="info">Sélection d’espèces</label><select id="qpre" style="margin-top:4px"></select>
+<label for="qmode" class="info" style="display:block;margin-top:10px">Type de quiz</label>
+<select id="qmode" style="margin-top:4px"><option value="std">Quiz de 20 questions (tirage au sort)</option><option value="full">Quiz complet (une question par espèce)</option></select>
+<label for="qdraw" class="info" style="display:block;margin-top:10px">Tirage des espèces</label>
+<select id="qdraw" style="margin-top:4px"><option value="rand">Totalement aléatoire</option><option value="weighted">Priorité aux espèces ratées (tous les quiz)</option><option value="weightedFull">Priorité aux espèces ratées en quiz complet</option></select>
+<label for="qsug" class="info" style="display:block;margin-top:10px">Suggestions pendant la saisie</label>
+<select id="qsug" style="margin-top:4px"><option value="all">Toutes les espèces</option><option value="sel">Seulement ma sélection</option><option value="none">Aucune</option></select>
+<p class="info" style="margin:12px 0 4px">Aides proposées pendant le quiz</p>
+<label style="display:flex;gap:8px;align-items:center;margin-top:4px;cursor:pointer"><input type="checkbox" id="qhelpT" style="width:20px;height:20px;accent-color:var(--acc)"> <span>Type d’enregistrement</span></label>
+<label style="display:flex;gap:8px;align-items:center;margin-top:6px;cursor:pointer"><input type="checkbox" id="qhelpH" style="width:20px;height:20px;accent-color:var(--acc)"> <span>Habitat de l’espèce</span></label>
+<label style="display:flex;gap:8px;align-items:center;margin-top:6px;cursor:pointer"><input type="checkbox" id="qhelpR" style="width:20px;height:20px;accent-color:var(--acc)"> <span>Niveau de danger (liste rouge)</span></label>
+<details id="qreg" style="margin:8px 0 0 28px;border:1px solid var(--line);border-radius:8px;padding:0 10px"><summary id="qregsum" style="padding:8px 0;font-size:.92rem"></summary><div id="qregbox" style="max-height:230px;overflow-y:auto;padding-bottom:8px"></div></details></div>
+<div id="qbox" class="card">Chargement…</div>
+</section>
+
+<section id="tr" class="hid"><div id="trbox" class="card"></div></section>
+
+<section id="esp" class="hid">
+<div class="card">
+<label for="pre"><strong>Mes sélections</strong></label>
+<select id="pre" style="margin-top:6px"></select>
+<p class="info" id="pstat"></p>
+<div class="row"><button class="btn" id="psave">Enregistrer les modifications</button><button class="btn alt" id="pren">Renommer</button><button class="btn alt" id="pdel">Supprimer</button></div>
+<div class="row"><input type="text" id="pname" placeholder="Nom (pour créer ou renommer)" aria-label="Nom de la sélection"><button class="btn" id="pnew">Créer avec les espèces cochées</button></div>
+</div>
+<div class="card">
+<label for="sort" class="info">Ordre d’affichage</label>
+<select id="sort" style="margin-bottom:10px"><option value="def">Ordre par défaut</option><option value="fr">Alphabétique : noms français</option><option value="la">Alphabétique : noms latins</option></select>
+<input type="text" id="filt" placeholder="Rechercher une espèce" aria-label="Rechercher une espèce">
+<div class="row">
+<button class="btn alt" id="all">Tout cocher</button>
+<button class="btn alt" id="none">Tout décocher</button>
+<button class="btn alt" id="core">Espèces courantes</button>
+</div>
+<p class="score" id="cnt"></p>
+<div id="list"></div>
+<div id="prev" class="hid"><p class="info" id="prevname"></p><audio id="prevaud" controls></audio></div>
+</div>
+<div class="card">
+<strong>Ajouter une espèce</strong>
+<div class="row"><input type="text" id="cs" placeholder="Nom scientifique, ex. Bubo bubo" aria-label="Nom scientifique"></div>
+<div class="row"><input type="text" id="cf" placeholder="Nom français (facultatif)" aria-label="Nom français"></div>
+<div class="row"><select id="cg" aria-label="Groupe de l’espèce"></select></div>
+<div class="row"><button class="btn" id="cadd">Ajouter</button></div>
+</div>
+</section>
+
+<section id="hist" class="hid">
+<div class="card">
+<p class="score" id="havg"></p>
+<div id="hlist"></div>
+<div class="row"><button class="btn alt" id="hclear">Effacer l’historique</button></div>
+</div>
+</section>
+
+<section id="set" class="hid">
+<div class="card">
+<label for="key"><strong>Clé API xeno-canto</strong></label>
+<p class="info">Gratuite : crée un compte sur xeno-canto.org, puis récupère la clé dans la page de ton compte.</p>
+<input type="password" id="key" autocomplete="off">
+<label for="kind" style="display:block;margin-top:14px"><strong>Type de son par défaut</strong></label>
+<select id="kind">
+<option value="song">Chants</option>
+<option value="call">Cris</option>
+<option value="all">Chants et cris</option>
+</select>
+<div class="row"><button class="btn" id="save">Enregistrer</button><button class="btn alt" id="reset">Remettre les scores à zéro</button></div>
+<p class="info" id="saved"></p>
+</div>
+<div class="card">
+<strong>Listes rouges régionales</strong>
+<p class="info">Les listes sont celles des anciennes régions (avant 2016). Seule celle du Nord-Pas-de-Calais (2017) est intégrée. Pour une autre, colle ici sa liste (une espèce par ligne : nom français ou latin, puis la catégorie CR, EN, VU, NT, LC, DD, RE, NA ou NE, séparés par une tabulation, un point-virgule ou « | »).</p>
+<select id="rgsel" aria-label="Région"></select>
+<textarea id="rgtxt" rows="4" aria-label="Liste rouge régionale à importer" style="width:100%;margin-top:8px;font:12px monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px" placeholder="Mésange bleue ; LC"></textarea>
+<div class="row"><button class="btn" id="rgimp">Importer pour cette région</button><button class="btn alt" id="rgdel">Effacer cette région</button></div>
+<p class="info" id="rgmsg"></p>
+<p class="info" id="rgstat"></p>
+</div>
+<div class="card">
+<strong>Sauvegarde</strong>
+<p class="info" id="bstat"></p>
+<p class="info">La sauvegarde contient tout : sélections, historique, scores, espèces ajoutées, groupes, réglages et ta clé API.</p>
+<div class="row"><button class="btn" id="bdl">Télécharger la sauvegarde</button><button class="btn alt" id="brest">Restaurer depuis un fichier</button></div>
+<input type="file" id="bfile" accept=".json,application/json" class="hid">
+<div class="row"><button class="btn alt" id="btxt">Afficher le texte de sauvegarde</button><button class="btn alt" id="btxtr">Restaurer depuis le texte</button></div>
+<textarea id="bk" rows="5" aria-label="Texte de sauvegarde" style="width:100%;margin-top:10px;font:12px monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px" placeholder="Le texte de sauvegarde s’affiche ici. Pour restaurer, colle-le ici puis clique sur « Restaurer depuis le texte »."></textarea>
+<p class="info" id="bmsg"></p>
+<hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+<strong>Sauvegarde automatique dans un fichier</strong>
+<p class="info" id="fsstat"></p>
+<div class="row">
+<button class="btn" id="fsnew">Créer un fichier de sauvegarde</button>
+<button class="btn alt" id="fsopen">Utiliser un fichier existant</button>
+<button class="btn alt hid" id="fsre">Reconnecter le fichier</button>
+<button class="btn alt hid" id="fsoff">Arrêter</button>
+</div>
+</div>
+</section>
+</main>
+
+<script>
+const RAW=`# Passereaux
+Turdus merula|Merle noir*
+Turdus philomelos|Grive musicienne*
+Turdus viscivorus|Grive draine
+Turdus iliacus|Grive mauvis
+Turdus pilaris|Grive litorne
+Erithacus rubecula|Rougegorge familier*
+Luscinia megarhynchos|Rossignol philomèle*
+Phoenicurus ochruros|Rougequeue noir*
+Phoenicurus phoenicurus|Rougequeue à front blanc
+Saxicola rubicola|Tarier pâtre
+Oenanthe oenanthe|Traquet motteux
+Prunella modularis|Accenteur mouchet*
+Troglodytes troglodytes|Troglodyte mignon*
+Cinclus cinclus|Cincle plongeur
+Parus major|Mésange charbonnière*
+Cyanistes caeruleus|Mésange bleue*
+Periparus ater|Mésange noire
+Lophophanes cristatus|Mésange huppée
+Poecile palustris|Mésange nonnette
+Poecile montanus|Mésange boréale
+Aegithalos caudatus|Mésange à longue queue
+Sitta europaea|Sittelle torchepot*
+Certhia brachydactyla|Grimpereau des jardins*
+Certhia familiaris|Grimpereau des bois
+Regulus regulus|Roitelet huppé
+Regulus ignicapilla|Roitelet à triple bandeau
+Phylloscopus collybita|Pouillot véloce*
+Phylloscopus trochilus|Pouillot fitis
+Phylloscopus sibilatrix|Pouillot siffleur
+Phylloscopus bonelli|Pouillot de Bonelli
+Sylvia atricapilla|Fauvette à tête noire*
+Sylvia borin|Fauvette des jardins
+Curruca communis|Fauvette grisette
+Curruca curruca|Fauvette babillarde
+Curruca undata|Fauvette pitchou
+Curruca melanocephala|Fauvette mélanocéphale
+Curruca cantillans|Fauvette passerinette
+Hippolais polyglotta|Hypolaïs polyglotte
+Acrocephalus scirpaceus|Rousserolle effarvatte
+Acrocephalus palustris|Rousserolle verderolle
+Acrocephalus arundinaceus|Rousserolle turdoïde
+Cettia cetti|Bouscarle de Cetti
+Cisticola juncidis|Cisticole des joncs
+Locustella naevia|Locustelle tachetée
+Muscicapa striata|Gobemouche gris
+Ficedula hypoleuca|Gobemouche noir
+Fringilla coelebs|Pinson des arbres*
+Chloris chloris|Verdier d’Europe*
+Carduelis carduelis|Chardonneret élégant*
+Spinus spinus|Tarin des aulnes
+Linaria cannabina|Linotte mélodieuse
+Serinus serinus|Serin cini
+Coccothraustes coccothraustes|Grosbec casse-noyaux
+Pyrrhula pyrrhula|Bouvreuil pivoine
+Loxia curvirostra|Bec-croisé des sapins
+Emberiza citrinella|Bruant jaune
+Emberiza calandra|Bruant proyer
+Emberiza cirlus|Bruant zizi
+Emberiza schoeniclus|Bruant des roseaux
+Alauda arvensis|Alouette des champs
+Lullula arborea|Alouette lulu
+Anthus trivialis|Pipit des arbres
+Anthus pratensis|Pipit farlouse
+Motacilla alba|Bergeronnette grise
+Motacilla flava|Bergeronnette printanière
+Passer domesticus|Moineau domestique*
+Passer montanus|Moineau friquet
+Sturnus vulgaris|Étourneau sansonnet
+Oriolus oriolus|Loriot d’Europe
+Lanius collurio|Pie-grièche écorcheur
+Pica pica|Pie bavarde
+Garrulus glandarius|Geai des chênes
+Corvus corone|Corneille noire
+Corvus corax|Grand Corbeau
+Corvus frugilegus|Corbeau freux
+Coloeus monedula|Choucas des tours
+Hirundo rustica|Hirondelle rustique
+Delichon urbicum|Hirondelle de fenêtre
+Galerida cristata|Cochevis huppé
+Galerida theklae|Cochevis de Thékla
+Calandrella brachydactyla|Alouette calandrelle
+Melanocorypha calandra|Alouette calandre
+Eremophila alpestris|Alouette hausse-col
+Riparia riparia|Hirondelle de rivage
+Ptyonoprogne rupestris|Hirondelle de rochers
+Cecropis daurica|Hirondelle rousseline
+Anthus campestris|Pipit rousseline
+Anthus spinoletta|Pipit spioncelle
+Anthus petrosus|Pipit maritime
+Motacilla cinerea|Bergeronnette des ruisseaux
+Bombycilla garrulus|Jaseur boréal
+Prunella collaris|Accenteur alpin
+Monticola saxatilis|Monticole de roche
+Monticola solitarius|Monticole bleu
+Oenanthe hispanica|Traquet oreillard
+Oenanthe leucura|Traquet rieur
+Saxicola rubetra|Tarier des prés
+Luscinia svecica|Gorgebleue à miroir
+Ficedula albicollis|Gobemouche à collier
+Ficedula parva|Gobemouche nain
+Turdus torquatus|Merle à plastron
+Acrocephalus schoenobaenus|Phragmite des joncs
+Acrocephalus paludicola|Phragmite aquatique
+Hippolais icterina|Hypolaïs ictérine
+Locustella luscinioides|Locustelle luscinioïde
+Phylloscopus ibericus|Pouillot ibérique
+Phylloscopus inornatus|Pouillot à grands sourcils
+Panurus biarmicus|Panure à moustaches
+Remiz pendulinus|Rémiz penduline
+Lanius senator|Pie-grièche à tête rousse
+Lanius excubitor|Pie-grièche grise
+Lanius meridionalis|Pie-grièche méridionale
+Lanius minor|Pie-grièche à poitrine rose
+Nucifraga caryocatactes|Cassenoix moucheté
+Pyrrhocorax pyrrhocorax|Crave à bec rouge
+Pyrrhocorax graecus|Chocard à bec jaune
+Sturnus unicolor|Étourneau unicolore
+Montifringilla nivalis|Niverolle alpine
+Petronia petronia|Moineau soulcie
+Passer hispaniolensis|Moineau espagnol
+Fringilla montifringilla|Pinson du Nord
+Carpodacus erythrinus|Roselin cramoisi
+Acanthis flammea|Sizerin flammé
+Acanthis cabaret|Sizerin cabaret
+Carduelis citrinella|Venturon montagnard
+Emberiza hortulana|Bruant ortolan
+Emberiza cia|Bruant fou
+Plectrophenax nivalis|Bruant des neiges
+Tichodroma muraria|Tichodrome échelette
+Curruca hortensis|Fauvette orphée
+Curruca conspicillata|Fauvette à lunettes
+Curruca sarda|Fauvette sarde
+Curruca nisoria|Fauvette épervière
+# Rapaces
+Strix aluco|Chouette hulotte
+Athene noctua|Chevêche d’Athéna
+Tyto alba|Effraie des clochers
+Asio otus|Hibou moyen-duc
+Buteo buteo|Buse variable
+Accipiter nisus|Épervier d’Europe
+Falco tinnunculus|Faucon crécerelle
+Pernis apivorus|Bondrée apivore
+Milvus milvus|Milan royal
+Milvus migrans|Milan noir
+Circus aeruginosus|Busard des roseaux
+Circus cyaneus|Busard Saint-Martin
+Circus pygargus|Busard cendré
+Circus macrourus|Busard pâle
+Accipiter gentilis|Autour des palombes
+Buteo lagopus|Buse pattue
+Aquila chrysaetos|Aigle royal
+Aquila fasciata|Aigle de Bonelli
+Hieraaetus pennatus|Aigle botté
+Circaetus gallicus|Circaète Jean-le-Blanc
+Pandion haliaetus|Balbuzard pêcheur
+Haliaeetus albicilla|Pygargue à queue blanche
+Gyps fulvus|Vautour fauve
+Gypaetus barbatus|Gypaète barbu
+Neophron percnopterus|Vautour percnoptère
+Aegypius monachus|Vautour moine
+Falco subbuteo|Faucon hobereau
+Falco columbarius|Faucon émerillon
+Falco peregrinus|Faucon pèlerin
+Falco naumanni|Faucon crécerellette
+Falco vespertinus|Faucon kobez
+Falco biarmicus|Faucon lanier
+Bubo bubo|Grand-duc d’Europe
+Asio flammeus|Hibou des marais
+Otus scops|Petit-duc scops
+Aegolius funereus|Chouette de Tengmalm
+Glaucidium passerinum|Chevêchette d’Europe
+# Limicoles
+Vanellus vanellus|Vanneau huppé
+Numenius arquata|Courlis cendré
+Haematopus ostralegus|Huîtrier pie
+Himantopus himantopus|Échasse blanche
+Recurvirostra avosetta|Avocette élégante
+Burhinus oedicnemus|Œdicnème criard
+Glareola pratincola|Glaréole à collier
+Charadrius hiaticula|Grand Gravelot
+Charadrius dubius|Petit Gravelot
+Charadrius alexandrinus|Gravelot à collier interrompu
+Pluvialis apricaria|Pluvier doré
+Pluvialis squatarola|Pluvier argenté
+Charadrius morinellus|Pluvier guignard
+Calidris alpina|Bécasseau variable
+Calidris canutus|Bécasseau maubèche
+Calidris alba|Bécasseau sanderling
+Calidris minuta|Bécasseau minute
+Calidris temminckii|Bécasseau de Temminck
+Calidris ferruginea|Bécasseau cocorli
+Calidris maritima|Bécasseau violet
+Calidris pugnax|Combattant varié
+Gallinago gallinago|Bécassine des marais
+Gallinago media|Bécassine double
+Lymnocryptes minimus|Bécassine sourde
+Scolopax rusticola|Bécasse des bois
+Limosa limosa|Barge à queue noire
+Limosa lapponica|Barge rousse
+Numenius phaeopus|Courlis corlieu
+Tringa totanus|Chevalier gambette
+Tringa nebularia|Chevalier aboyeur
+Tringa ochropus|Chevalier culblanc
+Tringa glareola|Chevalier sylvain
+Tringa erythropus|Chevalier arlequin
+Actitis hypoleucos|Chevalier guignette
+Arenaria interpres|Tournepierre à collier
+Phalaropus lobatus|Phalarope à bec étroit
+# Oiseaux marins
+Larus argentatus|Goéland argenté
+Larus michahellis|Goéland leucophée
+Larus fuscus|Goéland brun
+Larus marinus|Goéland marin
+Larus canus|Goéland cendré
+Chroicocephalus ridibundus|Mouette rieuse
+Larus melanocephalus|Mouette mélanocéphale
+Rissa tridactyla|Mouette tridactyle
+Hydrocoloeus minutus|Mouette pygmée
+Ichthyaetus audouinii|Goéland d’Audouin
+Sterna hirundo|Sterne pierregarin
+Sterna paradisaea|Sterne arctique
+Sternula albifrons|Sterne naine
+Thalasseus sandvicensis|Sterne caugek
+Gelochelidon nilotica|Sterne hansel
+Hydroprogne caspia|Sterne caspienne
+Chlidonias niger|Guifette noire
+Stercorarius skua|Grand Labbe
+Stercorarius parasiticus|Labbe parasite
+Alca torda|Petit Pingouin
+Uria aalge|Guillemot de Troïl
+Fratercula arctica|Macareux moine
+Morus bassanus|Fou de Bassan
+Phalacrocorax carbo|Grand Cormoran
+Gulosus aristotelis|Cormoran huppé
+Calonectris diomedea|Puffin cendré
+Puffinus puffinus|Puffin des Anglais
+Puffinus yelkouan|Puffin yelkouan
+Hydrobates pelagicus|Océanite tempête
+Fulmarus glacialis|Fulmar boréal
+# Oiseaux d’eau
+Gallinula chloropus|Gallinule poule-d’eau
+Fulica atra|Foulque macroule
+Anas platyrhynchos|Canard colvert
+Ardea cinerea|Héron cendré
+Alcedo atthis|Martin-pêcheur d’Europe
+Cygnus olor|Cygne tuberculé
+Cygnus cygnus|Cygne chanteur
+Anser anser|Oie cendrée
+Anser albifrons|Oie rieuse
+Branta canadensis|Bernache du Canada
+Branta bernicla|Bernache cravant
+Tadorna tadorna|Tadorne de Belon
+Mareca penelope|Canard siffleur
+Mareca strepera|Canard chipeau
+Anas crecca|Sarcelle d’hiver
+Spatula querquedula|Sarcelle d’été
+Spatula clypeata|Canard souchet
+Anas acuta|Canard pilet
+Aythya ferina|Fuligule milouin
+Aythya fuligula|Fuligule morillon
+Aythya nyroca|Fuligule nyroca
+Netta rufina|Nette rousse
+Bucephala clangula|Garrot à œil d’or
+Mergus merganser|Harle bièvre
+Tachybaptus ruficollis|Grèbe castagneux
+Podiceps cristatus|Grèbe huppé
+Podiceps nigricollis|Grèbe à cou noir
+Rallus aquaticus|Râle d’eau
+Porzana porzana|Marouette ponctuée
+Porphyrio porphyrio|Talève sultane
+Botaurus stellaris|Butor étoilé
+Ixobrychus minutus|Blongios nain
+Nycticorax nycticorax|Bihoreau gris
+Ardea purpurea|Héron pourpré
+Ardea alba|Grande Aigrette
+Egretta garzetta|Aigrette garzette
+Bubulcus ibis|Héron garde-bœufs
+Ardeola ralloides|Crabier chevelu
+Ciconia ciconia|Cigogne blanche
+Ciconia nigra|Cigogne noire
+Platalea leucorodia|Spatule blanche
+Plegadis falcinellus|Ibis falcinelle
+Phoenicopterus roseus|Flamant rose
+Grus grus|Grue cendrée
+# Oiseaux de prairies et de plaines
+Phasianus colchicus|Faisan de Colchide
+Perdix perdix|Perdrix grise
+Coturnix coturnix|Caille des blés
+Crex crex|Râle des genêts
+Tetrax tetrax|Outarde canepetière
+Alectoris rufa|Perdrix rouge
+Alectoris graeca|Perdrix bartavelle
+Lagopus muta|Lagopède alpin
+Tetrao urogallus|Grand Tétras
+Lyrurus tetrix|Tétras lyre
+Tetrastes bonasia|Gélinotte des bois
+Pterocles alchata|Ganga cata
+# Autres oiseaux terrestres
+Columba palumbus|Pigeon ramier*
+Streptopelia decaocto|Tourterelle turque*
+Streptopelia turtur|Tourterelle des bois
+Cuculus canorus|Coucou gris
+Upupa epops|Huppe fasciée
+Picus viridis|Pic vert
+Dendrocopos major|Pic épeiche
+Dryobates minor|Pic épeichette
+Dryocopus martius|Pic noir
+Jynx torquilla|Torcol fourmilier
+Apus apus|Martinet noir
+Caprimulgus europaeus|Engoulevent d’Europe
+Columba oenas|Pigeon colombin
+Columba livia|Pigeon biset
+Coracias garrulus|Rollier d’Europe
+Merops apiaster|Guêpier d’Europe
+Dendrocopos medius|Pic mar
+Dendrocopos leucotos|Pic à dos blanc
+Picoides tridactylus|Pic tridactyle
+Apus pallidus|Martinet pâle
+Tachymarptis melba|Martinet à ventre blanc
+Clamator glandarius|Coucou geai
+Psittacula krameri|Perruche à collier`;
+let CG="";const ALL=[];RAW.split("\n").forEach(l=>{if(l.startsWith("# ")){CG=l.slice(2);return}let[s,f]=l.split("|");const core=f.endsWith("*");if(core)f=f.slice(0,-1);ALL.push({s,f,core,g:CG})});
+let fsHandle=null,fsReady=false,fsTimer=null,fsErr="";
+const mem={};
+const store={get(k,d){if(k in mem)return mem[k];try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}scheduleWrite()}};
+let storageOK=true;
+try{localStorage.setItem("xc_t","1");localStorage.removeItem("xc_t")}catch(e){storageOK=false}
+let key=store.get("xc_key",""),kind=store.get("xc_kind","song"),custom=store.get("xc_custom",[]);
+let sel=new Set(store.get("xc_sel",ALL.filter(b=>b.core).map(b=>b.s)));
+let stats=store.get("xc_stats",{}),score={ok:0,n:0},cur=null,cache={};
+let statsFull=store.get("xc_statsfull",null);
+if(statsFull===null){
+  statsFull={};
+  store.get("xc_hist",[]).filter(x=>x.t==="full").forEach(x=>x.missed.forEach(m=>{(statsFull[m.s]||(statsFull[m.s]={ok:0,ko:0})).ko++}));
+  store.set("xc_statsfull",statsFull);
+}
+const $=id=>document.getElementById(id);
+const species=()=>[...ALL,...custom];
+const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fix=u=>u&&u.startsWith("//")?"https:"+u:u;
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const saveSel=()=>store.set("xc_sel",[...sel]);
+
+const rawCache={};
+async function getRaw(sci){
+  if(rawCache[sci])return rawCache[sci];
+  if(!key)throw new Error("Ajoute ta clé API dans l’onglet Réglages.");
+  const[g,sp]=sci.split(" ");
+  const q=`gen:${g} sp:${sp} area:europe`;
+  let r,txt;
+  try{r=await fetch(`https://xeno-canto.org/api/3/recordings?query=${encodeURIComponent(q)}&per_page=50&key=${encodeURIComponent(key)}`);txt=await r.text()}
+  catch(e){throw new Error("Connexion impossible à xeno-canto ("+e.message+"). Vérifie ta connexion internet.")}
+  let j;try{j=JSON.parse(txt)}catch(e){throw new Error("Réponse inattendue de xeno-canto (HTTP "+r.status+") : "+txt.slice(0,200))}
+  if(j.error||!r.ok)throw new Error("xeno-canto a répondu (HTTP "+r.status+") : "+(j.message||j.error||txt.slice(0,200)));
+  let list=(j.recordings||[]).filter(x=>x.file);
+  const rank={A:0,B:1,C:2,D:3,E:4};
+  const good=list.filter(x=>(rank[x.q]??5)<=2);
+  if(good.length>=3)list=good;
+  return rawCache[sci]=list;
+}
+async function getRecs(sci){
+  const kd=kinds[sci]||kind,k=sci+"|"+kd;if(cache[k])return cache[k];
+  let list=await getRaw(sci);
+  if(kd!=="all"){const f=list.filter(x=>(x.type||"").toLowerCase().includes(kd));if(f.length||kinds[sci])list=f}
+  return cache[k]=list;
+}
+const HN={"F": "Forêts de feuillus et mixtes", "C": "Forêts de conifères", "B": "Bâti, parcs et jardins", "H": "Haies, bocage et lisières", "P": "Prairies et cultures", "L": "Landes, garrigues et maquis", "R": "Roselières et marais", "E": "Plans d’eau", "V": "Cours d’eau", "T": "Littoral et vasières", "M": "Mer et îlots", "K": "Falaises et rochers", "A": "Haute montagne"};
+const HAB={"Turdus merula":"FBH","Turdus philomelos":"FHC","Turdus viscivorus":"FC","Erithacus rubecula":"FBC","Troglodytes troglodytes":"FBHCVK","Cyanistes caeruleus":"FB","Parus major":"FBH","Poecile palustris":"F","Sitta europaea":"FB","Certhia brachydactyla":"FB","Phylloscopus collybita":"FH","Phylloscopus sibilatrix":"F","Phylloscopus bonelli":"FCL","Phylloscopus inornatus":"F","Sylvia atricapilla":"FHL","Hippolais icterina":"F","Ficedula hypoleuca":"F","Ficedula albicollis":"F","Ficedula parva":"F","Fringilla coelebs":"FBC","Fringilla montifringilla":"F","Coccothraustes coccothraustes":"F","Pyrrhula pyrrhula":"F","Anthus trivialis":"FA","Oriolus oriolus":"FV","Garrulus glandarius":"FH","Phoenicurus phoenicurus":"FBK","Buteo buteo":"FHP","Accipiter nisus":"FC","Accipiter gentilis":"FC","Pernis apivorus":"F","Hieraaetus pennatus":"F","Circaetus gallicus":"FPL","Strix aluco":"FBCK","Asio otus":"FHP","Scolopax rusticola":"F","Columba palumbus":"FBHP","Columba oenas":"F","Picus viridis":"FBH","Dendrocopos major":"FBC","Dendrocopos medius":"F","Dendrocopos leucotos":"F","Dryobates minor":"F","Dryocopus martius":"FC","Turdus torquatus":"CA","Periparus ater":"C","Lophophanes cristatus":"C","Poecile montanus":"C","Certhia familiaris":"C","Regulus regulus":"C","Regulus ignicapilla":"C","Spinus spinus":"C","Loxia curvirostra":"C","Acanthis cabaret":"CA","Acanthis flammea":"C","Carduelis citrinella":"CA","Nucifraga caryocatactes":"CA","Aegolius funereus":"C","Glaucidium passerinum":"C","Tetrao urogallus":"CA","Tetrastes bonasia":"C","Picoides tridactylus":"C","Muscicapa striata":"BF","Chloris chloris":"BH","Carduelis carduelis":"BHF","Serinus serinus":"BH","Motacilla alba":"BPEVT","Passer domesticus":"BK","Sturnus vulgaris":"BHP","Sturnus unicolor":"BK","Phoenicurus ochruros":"BKA","Hirundo rustica":"BPEK","Delichon urbicum":"BEK","Coloeus monedula":"BFPK","Tyto alba":"BHPK","Streptopelia decaocto":"BH","Apus apus":"BEK","Apus pallidus":"B","Psittacula krameri":"B","Columba livia":"BK","Prunella modularis":"HBFA","Aegithalos caudatus":"HBF","Phylloscopus trochilus":"HFR","Phylloscopus ibericus":"H","Sylvia borin":"HF","Curruca communis":"HL","Curruca curruca":"H","Curruca nisoria":"H","Linaria cannabina":"HBPL","Emberiza citrinella":"HP","Emberiza cirlus":"HL","Luscinia megarhynchos":"HFRV","Lanius collurio":"HPL","Lanius senator":"H","Lanius excubitor":"HP","Lanius minor":"H","Pica pica":"HBP","Passer montanus":"H","Passer hispaniolensis":"HLV","Bombycilla garrulus":"H","Falco subbuteo":"HF","Athene noctua":"HBPK","Otus scops":"HFL","Streptopelia turtur":"HF","Cuculus canorus":"HFL","Upupa epops":"HFPL","Jynx torquilla":"HF","Hippolais polyglotta":"HL","Carpodacus erythrinus":"H","Merops apiaster":"HPV","Turdus iliacus":"P","Turdus pilaris":"PF","Emberiza calandra":"PHL","Alauda arvensis":"PHLTA","Galerida cristata":"PL","Calandrella brachydactyla":"PL","Melanocorypha calandra":"P","Anthus pratensis":"PTA","Motacilla flava":"PR","Saxicola rubetra":"PA","Corvus corone":"PBTK","Corvus frugilegus":"P","Buteo lagopus":"P","Falco tinnunculus":"PBHK","Falco columbarius":"P","Falco naumanni":"PLK","Falco vespertinus":"P","Milvus milvus":"PF","Circus cyaneus":"P","Circus pygargus":"P","Circus macrourus":"P","Asio flammeus":"P","Vanellus vanellus":"PRT","Numenius arquata":"PRT","Pluvialis apricaria":"PT","Crex crex":"P","Tetrax tetrax":"PL","Phasianus colchicus":"P","Perdix perdix":"P","Coturnix coturnix":"PL","Bubulcus ibis":"P","Ciconia ciconia":"PR","Grus grus":"PR","Coracias garrulus":"P","Curruca undata":"L","Curruca melanocephala":"L","Curruca cantillans":"L","Curruca hortensis":"L","Curruca conspicillata":"L","Curruca sarda":"L","Lullula arborea":"LFC","Galerida theklae":"L","Anthus campestris":"LP","Saxicola rubicola":"LHPT","Oenanthe oenanthe":"LPTKA","Oenanthe hispanica":"L","Lanius meridionalis":"L","Emberiza hortulana":"LA","Burhinus oedicnemus":"LP","Pterocles alchata":"LP","Caprimulgus europaeus":"LF","Clamator glandarius":"L","Falco biarmicus":"L","Alectoris rufa":"LP","Acrocephalus scirpaceus":"RV","Acrocephalus palustris":"R","Acrocephalus arundinaceus":"RE","Acrocephalus schoenobaenus":"R","Acrocephalus paludicola":"R","Cettia cetti":"RV","Cisticola juncidis":"RPT","Locustella naevia":"R","Locustella luscinioides":"R","Emberiza schoeniclus":"R","Luscinia svecica":"R","Panurus biarmicus":"R","Remiz pendulinus":"RV","Circus aeruginosus":"RPE","Himantopus himantopus":"RT","Glareola pratincola":"RT","Calidris pugnax":"RT","Gallinago gallinago":"R","Gallinago media":"RP","Lymnocryptes minimus":"R","Limosa limosa":"RPT","Tringa glareola":"RV","Tringa erythropus":"RT","Anser anser":"RPET","Anas crecca":"RT","Spatula querquedula":"R","Rallus aquaticus":"RE","Porzana porzana":"R","Porphyrio porphyrio":"R","Botaurus stellaris":"RE","Ixobrychus minutus":"R","Nycticorax nycticorax":"REV","Ardea purpurea":"R","Ardea alba":"RPEV","Ardeola ralloides":"R","Egretta garzetta":"RPEVT","Platalea leucorodia":"RE","Plegadis falcinellus":"RET","Phoenicopterus roseus":"RET","Cygnus olor":"EV","Cygnus cygnus":"ET","Anser albifrons":"EP","Branta canadensis":"E","Mareca penelope":"ET","Mareca strepera":"E","Spatula clypeata":"ET","Anas platyrhynchos":"ERV","Anas acuta":"E","Aythya ferina":"ER","Aythya fuligula":"ET","Aythya nyroca":"ER","Netta rufina":"ER","Bucephala clangula":"EVT","Mergus merganser":"EVT","Tachybaptus ruficollis":"ER","Podiceps cristatus":"ET","Podiceps nigricollis":"ERT","Gallinula chloropus":"ER","Fulica atra":"ER","Ardea cinerea":"EPRVT","Chroicocephalus ridibundus":"EPRT","Phalacrocorax carbo":"EVTMK","Pandion haliaetus":"EV","Haliaeetus albicilla":"ET","Chlidonias niger":"ER","Calidris temminckii":"E","Cinclus cinclus":"VE","Motacilla cinerea":"VE","Riparia riparia":"VE","Alcedo atthis":"VRE","Charadrius dubius":"VET","Tringa ochropus":"VE","Actitis hypoleucos":"VE","Milvus migrans":"VPE","Ciconia nigra":"VFE","Anthus petrosus":"TK","Haematopus ostralegus":"T","Recurvirostra avosetta":"TR","Charadrius hiaticula":"T","Charadrius alexandrinus":"TR","Pluvialis squatarola":"T","Calidris alpina":"TR","Calidris canutus":"T","Calidris alba":"T","Calidris minuta":"TE","Calidris ferruginea":"T","Calidris maritima":"TM","Limosa lapponica":"T","Numenius phaeopus":"T","Tringa totanus":"TR","Tringa nebularia":"TRE","Arenaria interpres":"TM","Phalaropus lobatus":"TR","Larus argentatus":"TEMK","Larus michahellis":"TBEVMK","Larus fuscus":"TEM","Larus canus":"TPEM","Larus melanocephalus":"TR","Hydrocoloeus minutus":"TM","Ichthyaetus audouinii":"TM","Sterna hirundo":"TREV","Sterna paradisaea":"TM","Sternula albifrons":"TEVM","Thalasseus sandvicensis":"TM","Gelochelidon nilotica":"TR","Hydroprogne caspia":"TM","Branta bernicla":"T","Tadorna tadorna":"TRE","Larus marinus":"MTK","Rissa tridactyla":"MK","Stercorarius skua":"MT","Stercorarius parasiticus":"M","Alca torda":"MK","Uria aalge":"MK","Fratercula arctica":"MK","Morus bassanus":"MK","Gulosus aristotelis":"MTK","Calonectris diomedea":"MK","Puffinus puffinus":"M","Puffinus yelkouan":"MK","Hydrobates pelagicus":"MT","Fulmarus glacialis":"MK","Ptyonoprogne rupestris":"K","Cecropis daurica":"K","Monticola solitarius":"KL","Petronia petronia":"KL","Tichodroma muraria":"KA","Corvus corax":"KPA","Pyrrhocorax pyrrhocorax":"KLA","Oenanthe leucura":"K","Falco peregrinus":"KBTA","Aquila fasciata":"KL","Gyps fulvus":"KA","Neophron percnopterus":"K","Aegypius monachus":"KA","Bubo bubo":"KFCA","Tachymarptis melba":"K","Monticola saxatilis":"AK","Prunella collaris":"AK","Montifringilla nivalis":"AK","Plectrophenax nivalis":"A","Eremophila alpestris":"A","Anthus spinoletta":"A","Emberiza cia":"AK","Pyrrhocorax graecus":"AK","Aquila chrysaetos":"ACPK","Gypaetus barbatus":"AK","Charadrius morinellus":"A","Lagopus muta":"A","Lyrurus tetrix":"AC","Alectoris graeca":"A"};
+const NAT={"Charadrius morinellus":"RE","Oenanthe leucura":"RE","Haliaeetus albicilla":"CR","Grus grus":"CR","Gallinago gallinago":"CR","Sterna paradisaea":"CR","Alca torda":"CR","Fratercula arctica":"CR","Pterocles alchata":"CR","Remiz pendulinus":"CR","Lanius minor":"CR","Picoides tridactylus":"CR","Puffinus puffinus":"EN","Puffinus yelkouan":"EN","Ixobrychus minutus":"EN","Ciconia nigra":"EN","Aegypius monachus":"EN","Aquila fasciata":"EN","Gypaetus barbatus":"EN","Neophron percnopterus":"EN","Crex crex":"EN","Tetrax tetrax":"EN","Chlidonias niger":"EN","Glareola pratincola":"EN","Ichthyaetus audouinii":"EN","Larus canus":"EN","Uria aalge":"EN","Calandrella brachydactyla":"EN","Galerida theklae":"EN","Melanocorypha calandra":"EN","Oenanthe hispanica":"EN","Locustella luscinioides":"EN","Curruca conspicillata":"EN","Curruca undata":"EN","Phylloscopus ibericus":"EN","Lanius excubitor":"EN","Lanius meridionalis":"EN","Passer montanus":"EN","Emberiza hortulana":"EN","Emberiza schoeniclus":"EN","Anas crecca":"VU","Anser anser":"VU","Aythya ferina":"VU","Spatula querquedula":"VU","Tetrao urogallus":"VU","Calonectris diomedea":"VU","Hydrobates pelagicus":"VU","Botaurus stellaris":"VU","Phoenicopterus roseus":"VU","Aquila chrysaetos":"VU","Milvus milvus":"VU","Pandion haliaetus":"VU","Falco naumanni":"VU","Porphyrio porphyrio":"VU","Porzana porzana":"VU","Charadrius hiaticula":"VU","Charadrius alexandrinus":"VU","Limosa limosa":"VU","Numenius arquata":"VU","Gelochelidon nilotica":"VU","Rissa tridactyla":"VU","Streptopelia turtur":"VU","Asio flammeus":"VU","Alcedo atthis":"VU","Dendrocopos leucotos":"VU","Dryobates minor":"VU","Cecropis daurica":"VU","Anthus pratensis":"VU","Ficedula hypoleuca":"VU","Saxicola rubetra":"VU","Cisticola juncidis":"VU","Acrocephalus arundinaceus":"VU","Hippolais icterina":"VU","Poecile montanus":"VU","Lanius senator":"VU","Linaria cannabina":"VU","Carduelis carduelis":"VU","Chloris chloris":"VU","Acanthis flammea":"VU","Pyrrhula pyrrhula":"VU","Serinus serinus":"VU","Emberiza citrinella":"VU","Mergus merganser":"NT","Alectoris graeca":"NT","Tetrastes bonasia":"NT","Lagopus muta":"NT","Lyrurus tetrix":"NT","Fulmarus glacialis":"NT","Morus bassanus":"NT","Ardea alba":"NT","Nycticorax nycticorax":"NT","Platalea leucorodia":"NT","Plegadis falcinellus":"NT","Circus aeruginosus":"NT","Circus pygargus":"NT","Hieraaetus pennatus":"NT","Falco tinnunculus":"NT","Rallus aquaticus":"NT","Vanellus vanellus":"NT","Actitis hypoleucos":"NT","Chroicocephalus ridibundus":"NT","Larus argentatus":"NT","Thalasseus sandvicensis":"NT","Glaucidium passerinum":"NT","Apus apus":"NT","Coracias garrulus":"NT","Alauda arvensis":"NT","Delichon urbicum":"NT","Hirundo rustica":"NT","Anthus petrosus":"NT","Ficedula albicollis":"NT","Monticola saxatilis":"NT","Muscicapa striata":"NT","Oenanthe oenanthe":"NT","Saxicola rubicola":"NT","Cettia cetti":"NT","Locustella naevia":"NT","Sylvia borin":"NT","Curruca melanocephala":"NT","Phylloscopus sibilatrix":"NT","Phylloscopus trochilus":"NT","Regulus regulus":"NT","Tichodroma muraria":"NT","Lanius collurio":"NT","Carduelis citrinella":"NT","Columba livia":"DD","Carpodacus erythrinus":"DD","Aythya nyroca":"NA","Bucephala clangula":"NA","Calidris alpina":"NA","Calidris pugnax":"NA","Calidris maritima":"NA","Calidris temminckii":"NA","Falco vespertinus":"NA","Falco biarmicus":"NA","Hydrocoloeus minutus":"NA","Passer hispaniolensis":"NA","Cygnus cygnus":"NA","Mareca penelope":"NA","Anas acuta":"NA","Branta canadensis":"NA","Psittacula krameri":"NA","Anser albifrons":"NA","Buteo lagopus":"NA","Phalaropus lobatus":"NA","Plectrophenax nivalis":"NA","Eremophila alpestris":"NA","Circus macrourus":"NA","Curruca nisoria":"NA","Ficedula parva":"NA","Phylloscopus inornatus":"NA","Bombycilla garrulus":"NA","Gallinago media":"NA","Acanthis cabaret":"NE","Pluvialis apricaria":"hLC","Pluvialis squatarola":"hLC","Calidris alba":"hLC","Calidris minuta":"hLC","Limosa lapponica":"hLC","Arenaria interpres":"hLC","Turdus iliacus":"hLC","Branta bernicla":"hLC","Fringilla montifringilla":"hDD","Falco columbarius":"hDD","Lymnocryptes minimus":"hDD","Calidris canutus":"hNT","Numenius phaeopus":"pVU","Acrocephalus paludicola":"pVU","Tringa erythropus":"pDD","Tringa glareola":"pLC","Tringa nebularia":"pLC","Tringa ochropus":"pLC","Calidris ferruginea":"pLC","Stercorarius skua":"pLC","Stercorarius parasiticus":"pLC","Hydroprogne caspia":"pNT","Turdus merula":"LC","Turdus philomelos":"LC","Turdus viscivorus":"LC","Turdus pilaris":"LC","Erithacus rubecula":"LC","Luscinia megarhynchos":"LC","Phoenicurus ochruros":"LC","Phoenicurus phoenicurus":"LC","Prunella modularis":"LC","Troglodytes troglodytes":"LC","Cinclus cinclus":"LC","Parus major":"LC","Cyanistes caeruleus":"LC","Periparus ater":"LC","Lophophanes cristatus":"LC","Poecile palustris":"LC","Aegithalos caudatus":"LC","Sitta europaea":"LC","Certhia brachydactyla":"LC","Certhia familiaris":"LC","Regulus ignicapilla":"LC","Phylloscopus collybita":"LC","Phylloscopus bonelli":"LC","Sylvia atricapilla":"LC","Curruca communis":"LC","Curruca curruca":"LC","Curruca cantillans":"LC","Hippolais polyglotta":"LC","Acrocephalus scirpaceus":"LC","Acrocephalus palustris":"LC","Fringilla coelebs":"LC","Spinus spinus":"LC","Coccothraustes coccothraustes":"LC","Loxia curvirostra":"LC","Emberiza calandra":"LC","Emberiza cirlus":"LC","Lullula arborea":"LC","Anthus trivialis":"LC","Motacilla alba":"LC","Motacilla flava":"LC","Passer domesticus":"LC","Sturnus vulgaris":"LC","Oriolus oriolus":"LC","Pica pica":"LC","Garrulus glandarius":"LC","Corvus corone":"LC","Corvus corax":"LC","Corvus frugilegus":"LC","Coloeus monedula":"LC","Galerida cristata":"LC","Riparia riparia":"LC","Ptyonoprogne rupestris":"LC","Anthus campestris":"LC","Anthus spinoletta":"LC","Motacilla cinerea":"LC","Prunella collaris":"LC","Monticola solitarius":"LC","Luscinia svecica":"LC","Turdus torquatus":"LC","Acrocephalus schoenobaenus":"LC","Panurus biarmicus":"LC","Nucifraga caryocatactes":"LC","Pyrrhocorax pyrrhocorax":"LC","Pyrrhocorax graecus":"LC","Sturnus unicolor":"LC","Montifringilla nivalis":"LC","Petronia petronia":"LC","Emberiza cia":"LC","Curruca hortensis":"LC","Curruca sarda":"LC","Strix aluco":"LC","Athene noctua":"LC","Tyto alba":"LC","Asio otus":"LC","Buteo buteo":"LC","Accipiter nisus":"LC","Pernis apivorus":"LC","Milvus migrans":"LC","Circus cyaneus":"LC","Accipiter gentilis":"LC","Circaetus gallicus":"LC","Gyps fulvus":"LC","Falco subbuteo":"LC","Falco peregrinus":"LC","Bubo bubo":"LC","Otus scops":"LC","Aegolius funereus":"LC","Haematopus ostralegus":"LC","Himantopus himantopus":"LC","Recurvirostra avosetta":"LC","Burhinus oedicnemus":"LC","Charadrius dubius":"LC","Scolopax rusticola":"LC","Tringa totanus":"LC","Larus michahellis":"LC","Larus fuscus":"LC","Larus marinus":"LC","Larus melanocephalus":"LC","Sterna hirundo":"LC","Sternula albifrons":"LC","Phalacrocorax carbo":"LC","Gulosus aristotelis":"LC","Gallinula chloropus":"LC","Fulica atra":"LC","Anas platyrhynchos":"LC","Ardea cinerea":"LC","Cygnus olor":"LC","Tadorna tadorna":"LC","Mareca strepera":"LC","Spatula clypeata":"LC","Aythya fuligula":"LC","Netta rufina":"LC","Tachybaptus ruficollis":"LC","Podiceps cristatus":"LC","Podiceps nigricollis":"LC","Ardea purpurea":"LC","Egretta garzetta":"LC","Bubulcus ibis":"LC","Ardeola ralloides":"LC","Ciconia ciconia":"LC","Phasianus colchicus":"LC","Perdix perdix":"LC","Coturnix coturnix":"LC","Alectoris rufa":"LC","Columba palumbus":"LC","Streptopelia decaocto":"LC","Cuculus canorus":"LC","Upupa epops":"LC","Picus viridis":"LC","Dendrocopos major":"LC","Dryocopus martius":"LC","Jynx torquilla":"LC","Caprimulgus europaeus":"LC","Columba oenas":"LC","Merops apiaster":"LC","Dendrocopos medius":"LC","Apus pallidus":"LC","Tachymarptis melba":"LC","Clamator glandarius":"LC"};
+const RL={CR:"En danger critique",EN:"En danger",VU:"Vulnérable",NT:"Quasi menacée",LC:"Préoccupation mineure",DD:"Données insuffisantes",RE:"Disparue (comme nicheur)",NA:"Non applicable",NE:"Non évaluée"};
+const RLC={CR:"#b3261e",EN:"#d9622b",VU:"#c78a00",NT:"#6f8f2f",LC:"#2e7d32",DD:"#6b7b78",RE:"#6b7b78",NA:"#6b7b78",NE:"#6b7b78"};
+const REGIONS=[["ALS", "Alsace"], ["AQU", "Aquitaine"], ["AUV", "Auvergne"], ["BNO", "Basse-Normandie"], ["BOU", "Bourgogne"], ["BRE", "Bretagne"], ["CEN", "Centre"], ["CHA", "Champagne-Ardenne"], ["COR", "Corse"], ["FCO", "Franche-Comté"], ["HNO", "Haute-Normandie"], ["IDF", "Île-de-France"], ["LRO", "Languedoc-Roussillon"], ["LIM", "Limousin"], ["LOR", "Lorraine"], ["MPY", "Midi-Pyrénées"], ["NPC", "Nord-Pas-de-Calais"], ["PDL", "Pays de la Loire"], ["PIC", "Picardie"], ["PCH", "Poitou-Charentes"], ["PAC", "Provence-Alpes-Côte d’Azur"], ["RAL", "Rhône-Alpes"]];
+const REGB={NPC:{"Lanius excubitor":"RE","Saxicola rubetra":"RE","Anas crecca":"CR","Ixobrychus minutus":"CR","Botaurus stellaris":"CR","Circus pygargus":"CR","Porzana porzana":"CR","Crex crex":"CR","Haematopus ostralegus":"CR","Burhinus oedicnemus":"CR","Tringa totanus":"CR","Limosa limosa":"CR","Numenius arquata":"CR","Gallinago gallinago":"CR","Cinclus cinclus":"CR","Lullula arborea":"CR","Galerida cristata":"CR","Locustella luscinioides":"CR","Acrocephalus arundinaceus":"CR","Oenanthe oenanthe":"CR","Mareca strepera":"EN","Spatula querquedula":"EN","Aythya ferina":"EN","Ciconia nigra":"EN","Platalea leucorodia":"EN","Circus cyaneus":"EN","Himantopus himantopus":"EN","Charadrius hiaticula":"EN","Charadrius alexandrinus":"EN","Larus marinus":"EN","Thalasseus sandvicensis":"EN","Sternula albifrons":"EN","Streptopelia turtur":"EN","Caprimulgus europaeus":"EN","Hippolais icterina":"EN","Phylloscopus sibilatrix":"EN","Passer montanus":"EN","Emberiza schoeniclus":"EN","Emberiza calandra":"EN","Spatula clypeata":"VU","Aythya fuligula":"VU","Podiceps nigricollis":"VU","Fulmarus glacialis":"VU","Egretta garzetta":"VU","Ciconia ciconia":"VU","Circus aeruginosus":"VU","Pernis apivorus":"VU","Accipiter gentilis":"VU","Falco tinnunculus":"VU","Falco subbuteo":"VU","Falco peregrinus":"VU","Rallus aquaticus":"VU","Recurvirostra avosetta":"VU","Charadrius dubius":"VU","Scolopax rusticola":"VU","Rissa tridactyla":"VU","Larus argentatus":"VU","Larus canus":"VU","Cuculus canorus":"VU","Bubo bubo":"VU","Dryocopus martius":"VU","Alauda arvensis":"VU","Hirundo rustica":"VU","Anthus pratensis":"VU","Motacilla flava":"VU","Cisticola juncidis":"VU","Phylloscopus trochilus":"VU","Poecile montanus":"VU","Lanius collurio":"VU","Sturnus vulgaris":"VU","Oriolus oriolus":"VU","Linaria cannabina":"VU","Emberiza citrinella":"VU","Tadorna tadorna":"NT","Perdix perdix":"NT","Larus fuscus":"NT","Sterna hirundo":"NT","Columba oenas":"NT","Athene noctua":"NT","Apus apus":"NT","Alcedo atthis":"NT","Dryobates minor":"NT","Dendrocopos medius":"NT","Delichon urbicum":"NT","Riparia riparia":"NT","Anthus trivialis":"NT","Motacilla alba":"NT","Phoenicurus phoenicurus":"NT","Luscinia megarhynchos":"NT","Saxicola rubicola":"NT","Turdus viscivorus":"NT","Locustella naevia":"NT","Periparus ater":"NT","Corvus frugilegus":"NT","Passer domesticus":"NT","Carduelis carduelis":"NT","Chloris chloris":"NT","Serinus serinus":"NT","Pyrrhula pyrrhula":"NT","Anas platyrhynchos":"LC","Cygnus olor":"LC","Phasianus colchicus":"LC","Tachybaptus ruficollis":"LC","Podiceps cristatus":"LC","Phalacrocorax carbo":"LC","Ardea cinerea":"LC","Buteo buteo":"LC","Accipiter nisus":"LC","Fulica atra":"LC","Gallinula chloropus":"LC","Larus melanocephalus":"LC","Vanellus vanellus":"LC","Chroicocephalus ridibundus":"LC","Columba palumbus":"LC","Streptopelia decaocto":"LC","Strix aluco":"LC","Tyto alba":"LC","Asio otus":"LC","Dendrocopos major":"LC","Picus viridis":"LC","Motacilla cinerea":"LC","Prunella modularis":"LC","Erithacus rubecula":"LC","Luscinia svecica":"LC","Phoenicurus ochruros":"LC","Turdus philomelos":"LC","Turdus merula":"LC","Sylvia atricapilla":"LC","Sylvia borin":"LC","Curruca curruca":"LC","Curruca communis":"LC","Acrocephalus schoenobaenus":"LC","Acrocephalus scirpaceus":"LC","Acrocephalus palustris":"LC","Cettia cetti":"LC","Hippolais polyglotta":"LC","Phylloscopus collybita":"LC","Regulus ignicapilla":"LC","Regulus regulus":"LC","Troglodytes troglodytes":"LC","Muscicapa striata":"LC","Aegithalos caudatus":"LC","Cyanistes caeruleus":"LC","Parus major":"LC","Lophophanes cristatus":"LC","Poecile palustris":"LC","Sitta europaea":"LC","Certhia brachydactyla":"LC","Pica pica":"LC","Garrulus glandarius":"LC","Coloeus monedula":"LC","Corvus corone":"LC","Fringilla coelebs":"LC","Coccothraustes coccothraustes":"LC","Anser anser":"DD","Nycticorax nycticorax":"DD","Coturnix coturnix":"DD","Turdus pilaris":"DD","Branta canadensis":"NA","Mareca penelope":"NA","Anas acuta":"NA","Alectoris rufa":"NA","Ardea alba":"NA","Bubulcus ibis":"NA","Milvus migrans":"NA","Milvus milvus":"NA","Gallinago media":"NA","Calidris pugnax":"NA","Sterna paradisaea":"NA","Columba livia":"NA","Psittacula krameri":"NA","Asio flammeus":"NA","Otus scops":"NA","Upupa epops":"NA","Merops apiaster":"NA","Anthus petrosus":"NA","Phylloscopus ibericus":"NA","Ficedula hypoleuca":"NA","Panurus biarmicus":"NA","Remiz pendulinus":"NA","Certhia familiaris":"NA","Lanius senator":"NA","Corvus corax":"NA","Acanthis flammea":"NA","Spinus spinus":"NA","Loxia curvirostra":"NA","Carpodacus erythrinus":"NA","Aythya nyroca":"NE","Uria aalge":"NE","Jynx torquilla":"NE","Phylloscopus bonelli":"NE","Turdus torquatus":"NE","Emberiza cirlus":"NE"}};
+const REGSRC={NPC:"Beaudoin & Camberlein, GON / Conservatoire faunistique régional, 2017"};
+const regOf=id=>regData[id]||REGB[id];
+const TYPES={"song":"chant","call":"cri","alarm call":"cri d’alarme","flight call":"cri de vol","nocturnal flight call":"cri de vol nocturne","begging call":"cri de quémande","subsong":"subsong (chant discret)","drumming":"tambourinage","duet":"duo","imitation":"imitation","contact call":"cri de contact","mobbing call":"cri de harcèlement","female song":"chant de la femelle","unknown":"type non précisé"};
+const SKIP=new Set(["male","female","adult","juvenile","immature","nestling","sex uncertain","life stage uncertain","uncertain"]);
+function frType(t){
+  const parts=String(t||"").split(",").map(x=>x.trim()).filter(Boolean);
+  const out=parts.filter(x=>!SKIP.has(x.toLowerCase())).map(x=>TYPES[x.toLowerCase()]||x);
+  return out.length?out.join(", "):"type non précisé";
+}
+function recInfo(r){
+  return `<p class="info">Enregistrement de ${esc(r.rec)} · ${esc(r.loc)}, ${esc(r.cnt)} · ${esc(frType(r.type))}<br>
+  <a href="${esc(fix(r.url))}" target="_blank" rel="noopener">xeno-canto XC${esc(r.id)}</a> · <a href="${esc(fix(r.lic))}" target="_blank" rel="noopener">licence</a></p>`;
+}
+function weighted(pool){
+  if(draw==="rand")return pool[Math.random()*pool.length|0];
+  const w=pool.map(b=>{const s=(draw==="weightedFull"?statsFull:stats)[b.s]||{ok:0,ko:0};return Math.max(.4,1+2*s.ko-.5*s.ok)});
+  let x=Math.random()*w.reduce((a,b)=>a+b,0);
+  for(let i=0;i<pool.length;i++){x-=w[i];if(x<=0)return pool[i]}
+  return pool[0];
+}
+const QN=20;
+let session={n:0,ok:0,missed:[],saved:false,total:QN,mode:"std",skipped:[]};
+function newQuiz(){session={n:0,ok:0,missed:[],saved:false,helps:0,pid:active,pn:curPre()?curPre().name:"",mode:qmode,skipped:[]};setState("run");if(!planFresh||!plan.length)buildPlan();planFresh=false;session.total=plan.length;next()}
+function finish(){
+  if(!session.saved){
+    session.saved=true;setState("end");prepNext();
+    const h=store.get("xc_hist",[]);
+    h.unshift({d:new Date().toISOString(),s:session.ok,missed:session.missed,pid:session.pid||"",pn:session.pn||"",a:session.helps||0,t:session.mode,n:session.total});
+    store.set("xc_hist",h.slice(0,200));renderHist();
+  }
+  const m=session.missed;
+  $("qbox").innerHTML=`<h2 style="margin:0">${session.mode==="full"?"Quiz complet terminé":"Quiz terminé"}</h2>
+  <p style="font-size:2.2rem;margin:.2em 0"><strong>${session.ok} / ${session.total}</strong>${session.mode==="full"&&session.total?` <span class="info">(${Math.round(session.ok/session.total*100)} %)</span>`:""}</p>
+  ${session.skipped.length?`<p class="info">Espèces ignorées faute d’enregistrement européen : ${session.skipped.map(esc).join(", ")}.</p>`:""}
+  ${m.length?`<p>Espèces à revoir :</p><ul>${m.map(x=>`<li>${esc(x.f||x.s)} <i>(${esc(x.s)})</i></li>`).join("")}</ul>`:"<p>Aucune erreur, bravo.</p>"}
+  ${session.helps?`<p class="info">Aide utilisée sur ${session.helps} question(s).</p>`:""}
+  <p class="info">Résultat enregistré dans l’historique.</p>${storageOK?"":"<p class='err'>Pense à télécharger ta sauvegarde (Réglages) : elle n’est pas conservée à la fermeture.</p>"}
+  <div class="row"><button class="btn" id="nq">Nouveau quiz</button><button class="btn alt" id="gh">Voir l’historique</button></div>`;
+  $("nq").onclick=newQuiz;
+  $("gh").onclick=()=>document.querySelector('nav button[data-t="hist"]').click();
+}
+const openH=new Set();let hInit=false;
+const fmt=n=>n.toFixed(1).replace(".",",");
+const avgOf=a=>a.reduce((x,y)=>x+y,0)/a.length;
+function histName(k,l){
+  if(k==="old")return "Avant le suivi par sélection";
+  if(k==="free")return "Sélection libre";
+  const p=presets.find(x=>x.id===k);
+  return p?p.name:((l[0].pn||"Sélection")+" (supprimée)");
+}
+const histTot=x=>x.n||QN;
+const v20=x=>x.s/histTot(x)*20;
+function histGroup(key,k,l,full){
+  const sc=l.map(v20),avg=avgOf(sc);
+  const miss={};l.forEach(x=>x.missed.forEach(m=>{const n=m.f||m.s;miss[n]=(miss[n]||0)+1}));
+  const top=Object.entries(miss).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const evo=sc.length>=4?avgOf(sc.slice(0,3))-avgOf(sc.slice(3)):null;
+  const best=l.reduce((a,x)=>v20(x)>v20(a)?x:a,l[0]);
+  const fs=x=>full?`${x.s} / ${histTot(x)} (${Math.round(x.s/histTot(x)*100)} %)`:`${x.s} / ${QN}`;
+  const avgTxt=full?`${Math.round(avg*5)} % (≈ ${fmt(avg)} / 20)`:`${fmt(avg)} / ${QN}`;
+  return `<details data-h="${esc(key)}" ${openH.has(key)?"open":""}><summary><strong>${esc(histName(k,l))}</strong> <i>${l.length} quiz · moyenne ${avgTxt}</i></summary>
+  <p class="info">Meilleur résultat : ${fs(best)} · Dernier : ${fs(l[0])}${evo===null?"":` · Évolution (3 derniers quiz contre les précédents) : ${evo>=0?"+":""}${fmt(evo)} point(s) sur 20`}</p>
+  ${top.length?`<p class="info">Espèces les plus ratées : ${top.map(([n,c])=>esc(n)+" ("+c+")").join(", ")}</p>`:""}
+  ${l.map(x=>`<div class="sp" style="display:block"><strong>${fs(x)}</strong>${x.a?` <i>· aide ×${x.a}</i>`:""} <i>${esc(new Date(x.d).toLocaleString("fr-FR",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}))}</i>
+  <div class="info">${x.missed.length?"Erreurs : "+x.missed.map(m=>esc(m.f||m.s)).join(", "):"Aucune erreur"}</div></div>`).join("")}</details>`;
+}
+function renderHist(){
+  const h=store.get("xc_hist",[]);
+  const types=[["std","Quiz de 20 questions"],["full","Quiz complet (une question par espèce)"]];
+  const byType={std:new Map(),full:new Map()};
+  h.forEach(x=>{const t=x.t==="full"?"full":"std",k=x.pid===undefined?"old":(x.pid||"free"),m=byType[t];if(!m.has(k))m.set(k,[]);m.get(k).push(x)});
+  const first=types.map(([t])=>t).find(t=>byType[t].size);
+  if(!hInit&&first){openH.add(first+"|"+[...byType[first].keys()][0]);hInit=true}
+  const nf=h.filter(x=>x.t==="full").length;
+  $("havg").textContent=h.length?`${h.length} quiz au total (${h.length-nf} de 20 questions, ${nf} complet${nf>1?"s":""})`:"";
+  $("hlist").innerHTML=h.length?types.filter(([t])=>byType[t].size).map(([t,title])=>`<h3 style="margin:16px 0 2px;font-size:1.05rem">${esc(title)}</h3>`+[...byType[t]].map(([k,l])=>histGroup(t+"|"+k,k,l,t==="full")).join("")).join(""):"<p class='info'>Aucun quiz terminé pour l’instant.</p>";
+}
+$("hlist").addEventListener("toggle",e=>{const k=e.target.dataset&&e.target.dataset.h;if(k!==undefined){e.target.open?openH.add(k):openH.delete(k)}},true);
+function setState(x){state=x;$("qcfg").classList.toggle("hid",x==="run")}
+let state="idle",plan=[],planFresh=false,planSig="",pumpMax=0,pumping=false;
+const sig=()=>[...sel].sort().join(",")+JSON.stringify(kinds)+kind+key+draw+qmode;
+const poolNow=()=>species().filter(b=>sel.has(b.s));
+function buildPlan(){
+  const pool=poolNow();planSig=sig();
+  if(pool.length<2){plan=[];return}
+  if(qmode==="full"){plan=shuffle(pool).map(b=>({b,p:null}));return}
+  let bag=[];const res=[];
+  while(res.length<QN){if(!bag.length)bag=[...pool];const b=weighted(bag);bag.splice(bag.indexOf(b),1);res.push({b,p:null})}
+  plan=res;
+}
+function load(i){
+  const q=plan[i];if(!q)return Promise.resolve(null);
+  return q.p||(q.p=getRecs(q.b.s).then(recs=>recs.length?{recs,rec:recs[Math.random()*recs.length|0]}:null).catch(()=>null));
+}
+function warm(i){load(i).then(r=>{if(r&&!r.a){r.a=new Audio();r.a.preload="auto";r.a.src=fix(r.rec.file)}})}
+async function pump(max){
+  pumpMax=Math.max(pumpMax,max);
+  if(pumping)return;
+  pumping=true;
+  const my=plan;
+  for(let i=0;i<Math.min(pumpMax,my.length);i++){if(plan!==my)break;await load(i)}
+  pumping=false;
+  if(plan!==my&&pumpMax)pump(pumpMax);
+}
+function prepNext(){
+  buildPlan();planFresh=true;pumpMax=0;
+  if(key&&plan.length){pump(3);for(let i=0;i<3;i++)warm(i)}
+}
+function showIdle(){
+  setState("idle");cur=null;
+  const box=$("qbox"),pool=poolNow();
+  if(!key){box.innerHTML="Bienvenue. Commence par ajouter ta clé API xeno-canto dans l’onglet <strong>Réglages</strong>, puis reviens ici.";return}
+  if(pool.length<2){box.innerHTML="Coche au moins 2 espèces dans l’onglet <strong>Espèces</strong>, ou choisis une sélection ci-dessus.";return}
+  prepNext();
+  box.innerHTML=`<p>${pool.length} espèces dans la sélection. ${qmode==="full"?`Quiz complet : ${pool.length} questions, une par espèce, dans un ordre aléatoire.`:`Le quiz compte ${QN} questions.`}</p><div class="row"><button class="btn" id="start">Commencer le quiz</button></div>`;
+  $("start").onclick=newQuiz;
+}
+function refreshPlan(){
+  if(state==="idle"){if(sig()!==planSig||!plan.length)showIdle();return}
+  if(sig()===planSig)return;
+  const pool=poolNow();planSig=sig();
+  if(state==="end"){prepNext();return}
+  if(session.mode==="full"||session.mode!==qmode||pool.length<2)return;
+  const start=(cur&&!cur.done)?session.n+1:session.n;
+  for(let i=start;i<plan.length;i++)plan[i]={b:weighted(pool),p:null};
+  pump(Math.min(plan.length,session.n+12));
+}
+let sugList=[],sugI=-1;
+function suggestions(q){return suggMode==="none"?[]:suggestFrom(q,suggMode==="sel"?poolNow():species())}
+function suggestFrom(q,src){
+  const x=norm(q);
+  if(x.length<2)return[];
+  const out=[];
+  for(const b of src){
+    const f=norm(b.f||""),l=norm(b.s);let r=9,lat=false;
+    if(f.startsWith(x))r=0;
+    else if(l.startsWith(x)){r=1;lat=true}
+    else if(f.split(" ").some(w=>w.startsWith(x)))r=2;
+    else if(l.split(" ").some(w=>w.startsWith(x))){r=3;lat=true}
+    else if(f.includes(x))r=4;
+    if(r<9)out.push({b,r,lat});
+  }
+  out.sort((a,c)=>a.r-c.r||(a.b.f||a.b.s).localeCompare(c.b.f||c.b.s,"fr"));
+  return out.slice(0,8);
+}
+function updSug(){
+  const box=$("sug");if(!box)return;
+  sugList=cur&&!cur.done?suggestions($("ans").value):[];sugI=-1;
+  box.innerHTML=sugList.map((o,i)=>`<button type="button" role="option" data-si="${i}">${esc(o.lat?o.b.s:(o.b.f||o.b.s))}${o.lat?"":` <i>${esc(o.b.s)}</i>`}</button>`).join("");
+}
+function hlSug(){[...$("sug").children].forEach((c,i)=>c.classList.toggle("on",i===sugI))}
+function pickSug(i){
+  const o=sugList[i];if(!o)return;
+  $("ans").value=o.lat?o.b.s:(o.b.f||o.b.s);
+  $("sug").innerHTML="";sugList=[];sugI=-1;$("ans").focus();
+}
+const habOf=sci=>ovr[sci]&&ovr[sci].hab!==undefined?ovr[sci].hab:HAB[sci];
+const natOf=sci=>ovr[sci]&&ovr[sci].nat!==undefined?ovr[sci].nat:NAT[sci];
+const regCat=(id,sci)=>ovr[sci]&&ovr[sci].reg&&ovr[sci].reg[id]!==undefined?ovr[sci].reg[id]:(regOf(id)||{})[sci];
+function catBadge(c){return `<strong style="color:${RLC[c]||"inherit"}">${esc(RL[c]||c)} (${esc(c)})</strong>`}
+function natTxt(b){
+  const v=natOf(b.s);
+  if(v===undefined||v==="")return "non renseignée pour cette espèce";
+  if(v[0]==="h"||v[0]==="p")return "non nicheuse régulière en France ; "+(v[0]==="h"?"hivernante : ":"de passage : ")+catBadge(v.slice(1));
+  if(v==="NA")return "non évaluée (nicheuse occasionnelle, introduite, ou seulement de passage)";
+  if(v==="NE")return "non évaluée";
+  return catBadge(v)+" (nicheuse)";
+}
+function redHtml(b){
+  let o="";
+  if(redSel.nat)o+=`<p class="info"><strong>Liste rouge nationale :</strong> ${natTxt(b)}<br>Source : UICN France, MNHN, LPO, SEOF et ONCFS, 2016.</p>`;
+  const rows=redSel.reg.filter(id=>regOf(id)).map(id=>{
+    const c=regCat(id,b.s);
+    return `<br>${esc(REGIONS.find(r=>r[0]===id)[1])} : ${c?catBadge(c):"absente de la liste régionale"}`;
+  });
+  if(rows.length){const src=redSel.reg.filter(id=>REGSRC[id]&&!regData[id]).map(id=>REGSRC[id]);o+=`<p class="info"><strong>Listes rouges régionales :</strong>${rows.join("")}${src.length?"<br>Source : "+src.map(esc).join(" ; "):""}</p>`}
+  return o||`<p class="info"><strong>Liste rouge :</strong> aucune liste sélectionnée.</p>`;
+}
+function habHtml(b){
+  const h=habOf(b.s);
+  if(!h)return `<p class="info"><strong>Habitat :</strong> non renseigné pour cette espèce.</p>`;
+  const o=h.slice(1).split("").map(c=>esc(HN[c]));
+  return `<p class="info"><strong>Habitat principal :</strong> ${esc(HN[h[0]])}${o.length?`<br><strong>Aussi :</strong> ${o.join(", ")}`:""}</p>`;
+}
+function updHelp(){
+  const box=$("help");if(!box)return;
+  if(!cur||cur.done||(!helpOn.type&&!helpOn.hab)){box.innerHTML="";return}
+  let btn="",txt="";
+  if(helpOn.type){if(cur.hT)txt+=`<p class="info"><strong>Type d’enregistrement :</strong> ${esc(frType(cur.rec.type))}</p>`;else btn+=`<button class="btn alt" data-h="T">Aide : type d’enregistrement</button>`}
+  if(helpOn.hab){if(cur.hH)txt+=habHtml(cur.b);else btn+=`<button class="btn alt" data-h="H">Aide : habitat</button>`}
+  if(helpOn.red){if(cur.hR)txt+=redHtml(cur.b);else btn+=`<button class="btn alt" data-h="R">Aide : niveau de danger</button>`}
+  box.innerHTML=(btn?`<div class="row">${btn}</div>`:"")+txt;
+  box.onclick=e=>{
+    const k=e.target.dataset&&e.target.dataset.h;if(!k)return;
+    if(k==="T")cur.hT=true;else if(k==="R")cur.hR=true;else cur.hH=true;
+    if(!cur.hu){cur.hu=true;session.helps=(session.helps||0)+1}
+    updHelp();
+  };
+}
+async function next(){
+  if(session.n>=session.total){finish();return}
+  const box=$("qbox"),pool=poolNow();
+  if(pool.length<2&&session.mode!=="full"){box.innerHTML="Coche au moins 2 espèces dans l’onglet <strong>Espèces</strong>.";return}
+  if(!plan.length)buildPlan();
+  box.innerHTML="Recherche d’un enregistrement…";
+  let q=plan[session.n],r,tries=0;
+  while(true){
+    r=await load(session.n);
+    if(r)break;
+    let recs;
+    try{recs=await getRecs(q.b.s)}catch(e){
+      box.innerHTML=`<p class="err">${esc(e.message)}</p><p class="info">Si le message évoque un blocage réseau (CORS), dis-le-moi : on passera par une autre méthode.</p><div class="row"><button class="btn" id="retry">Réessayer</button><button class="btn alt" id="abandon2">Abandonner le quiz</button></div>`;
+      $("retry").onclick=()=>{q.p=null;next()};$("abandon2").onclick=showIdle;return;
+    }
+    if(recs.length){q.p=null;continue}
+    if(session.mode==="full"){session.skipped.push(q.b.f||q.b.s);plan.splice(session.n,1);session.total=plan.length;if(session.n>=session.total){finish();return}q=plan[session.n];continue}
+    if(++tries>8){box.innerHTML=`<p>Aucun enregistrement européen${kinds[q.b.s]?" de ce type":""} trouvé pour cette sélection.</p>`;return}
+    q=plan[session.n]={b:weighted(pool.filter(x=>x!==q.b)),p:null};
+  }
+  const b=q.b,recs=r.recs,rec=r.rec;
+  cur={b,recs,rec,done:false};
+  box.innerHTML=`<p class="score">Question ${session.n+1} / ${session.total}${session.mode==="full"?" · quiz complet":""}${curPre()?" · "+esc(curPre().name):""}</p>
+  <audio id="aud" controls src="${esc(fix(rec.file))}"></audio>
+  <div class="row"><button class="btn alt" id="other">Autre enregistrement</button></div>
+  <div style="margin-top:12px"><input type="text" id="ans" placeholder="Nom de l’espèce (français ou latin)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Nom de l’espèce">
+  <div id="sug" class="sug" role="listbox" aria-label="Suggestions de noms"></div>
+  <div class="row"><button class="btn" id="ok">Valider</button><button class="btn alt" id="idk">Je ne sais pas</button></div></div>
+  <div id="help"></div>
+  <div id="rev"></div>
+  <div class="row" style="margin-top:18px"><button class="btn alt" id="abandon">Abandonner le quiz</button></div>`;
+  $("aud").play().catch(()=>{});
+  $("abandon").onclick=()=>{if(confirm("Abandonner ce quiz ? Il ne sera pas enregistré dans l’historique."))showIdle()};
+  $("other").onclick=()=>{if(cur.done)return;cur.rec=recs[Math.random()*recs.length|0];$("aud").src=fix(cur.rec.file);$("aud").play().catch(()=>{});updHelp()};
+  $("ok").onclick=()=>answer($("ans").value,false);
+  $("idk").onclick=()=>answer("",true);
+  sugList=[];sugI=-1;
+  $("ans").oninput=updSug;
+  $("sug").onmousedown=e=>e.preventDefault();
+  $("sug").onclick=e=>{const c=e.target.closest("[data-si]");if(c)pickSug(+c.dataset.si)};
+  $("ans").onkeydown=e=>{
+    if(e.key==="ArrowDown"&&sugList.length){e.preventDefault();sugI=(sugI+1)%sugList.length;hlSug()}
+    else if(e.key==="ArrowUp"&&sugList.length){e.preventDefault();sugI=(sugI-1+sugList.length)%sugList.length;hlSug()}
+    else if(e.key==="Escape"){$("sug").innerHTML="";sugList=[];sugI=-1}
+    else if(e.key==="Enter"){if(sugI>=0){e.preventDefault();pickSug(sugI)}else answer($("ans").value,false)}
+  };
+  updHelp();
+  $("ans").focus();
+  for(let k=1;k<=3;k++)warm(session.n+k);
+  pump(Math.min(plan.length,session.n+12));
+}
+const norm=t=>String(t).toLowerCase().replace(/œ/g,"oe").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’'`´\-–]/g," ").replace(/[^a-z0-9 ]/g,"").replace(/\s+/g," ").trim();
+function lev(a,b){
+  const d=Array.from({length:a.length+1},(_,i)=>[i]);
+  for(let j=1;j<=b.length;j++)d[0][j]=j;
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return d[a.length][b.length];
+}
+function isMatch(input,b){
+  const x=norm(input);
+  const targets=[b.f,b.s].filter(Boolean).map(norm);
+  if(targets.includes(x))return "exact";
+  return targets.some(t=>lev(x,t)<=(t.length>=12?2:t.length>=6?1:0))?"close":null;
+}
+function answer(text,idk){
+  if(cur.done)return;
+  if(!idk&&!norm(text))return;
+  cur.done=true;$("sug").innerHTML="";sugList=[];$("help").innerHTML="";
+  const m=idk?null:isMatch(text,cur.b),ok=!!m;
+  const s=stats[cur.b.s]||(stats[cur.b.s]={ok:0,ko:0});
+  ok?s.ok++:s.ko++;store.set("xc_stats",stats);
+  if(session.mode==="full"){const f=statsFull[cur.b.s]||(statsFull[cur.b.s]={ok:0,ko:0});ok?f.ok++:f.ko++;store.set("xc_statsfull",statsFull)}
+  session.n++;if(ok)session.ok++;
+  else if(!session.missed.some(x=>x.s===cur.b.s))session.missed.push({f:cur.b.f,s:cur.b.s});
+  ["ans","ok","idk","other"].forEach(id=>$(id).disabled=true);
+  const title=ok?(m==="close"?"Bonne réponse (orthographe approchante).":"Bonne réponse."):(idk?"Réponse :":"Raté.");
+  $("rev").innerHTML=`<p style="color:${ok?"var(--ok)":idk?"inherit":"var(--ko)"}"><strong>${title}</strong></p>
+  <p>${esc(cur.b.f||cur.b.s)} <i>(${esc(cur.b.s)})</i></p>
+  ${!ok&&!idk?`<p class="info">Tu as écrit : ${esc(text)}</p>`:""}${habHtml(cur.b)}${redHtml(cur.b)}${recInfo(cur.rec)}
+  <div class="row"><button class="btn" id="nx">${session.n>=session.total?"Voir mon résultat":"Question suivante"}</button></div>`;
+  $("nx").onclick=next;$("nx").focus();
+}
+
+let order=store.get("xc_sort","def");
+let kinds=store.get("xc_kinds",{});
+let gmap=store.get("xc_gmap",{});
+let ovr=store.get("xc_ovr",{});
+const openA=new Set();
+const G0=Object.fromEntries(ALL.map(b=>[b.s,b.g]));
+const GORDER=[...new Set(ALL.map(b=>b.g))];
+const rank=g=>{const i=GORDER.indexOf(g);return g==="Ajoutées"?999:i<0?100:i};
+ALL.forEach(b=>{if(gmap[b.s])b.g=gmap[b.s]});
+const openE=new Set();
+let draw=store.get("xc_draw","weighted");
+let suggMode=store.get("xc_sugg","all");
+const normHelp=v=>(v&&typeof v==="object")?{type:v.type!==false,hab:v.hab!==false,red:v.red!==false}:{type:v!==false,hab:true,red:true};
+let redSel=store.get("xc_red",{nat:true,reg:[]});
+let regData=store.get("xc_regdata",{});
+let qmode=store.get("xc_qmode","std");
+let helpOn=normHelp(store.get("xc_help",true));
+let presets=store.get("xc_presets",[]),active=store.get("xc_active","");
+const persist=()=>{store.set("xc_presets",presets);store.set("xc_active",active)};
+const curPre=()=>presets.find(p=>p.id===active);
+function renderPre(){
+  if(!curPre())active="";
+  const opts='<option value="">Sélection libre</option>'+presets.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} (${p.sp.length})</option>`).join("");
+  $("pre").innerHTML=opts;$("qpre").innerHTML=opts;
+  $("pre").value=active;$("qpre").value=active;
+  const p=curPre(),dirty=p&&!(p.sp.length===sel.size&&p.sp.every(x=>sel.has(x)));
+  $("pstat").textContent=!p?"Sélection libre, non enregistrée. Donne-lui un nom pour la garder.":dirty?"Modifications non enregistrées.":"Sélection enregistrée.";
+  $("psave").disabled=!dirty;$("pren").disabled=!p;$("pdel").disabled=!p;
+}
+const openG=new Set();
+const grp=items=>{const m=new Map();items.forEach(b=>{const g=b.g||"Ajoutées";if(!m.has(g))m.set(g,[]);m.get(g).push(b)});return m};
+function updCounts(){
+  const m=grp(species());
+  document.querySelectorAll("#list [data-gc]").forEach(el=>{const l=m.get(el.dataset.gc)||[];el.textContent=`${l.filter(b=>sel.has(b.s)).length} / ${l.length}`});
+  $("cnt").textContent=`${sel.size} espèce(s) cochée(s) sur ${species().length}`;
+  renderPre();
+}
+function groupNames(){const n=[...grp(species()).keys()];if(!n.includes("Ajoutées"))n.push("Ajoutées");return n.sort((a,b)=>rank(a)-rank(b))}
+function aidesPanel(b){
+  const o=(v,t,c)=>`<option value="${v}"${v===c?" selected":""}>${esc(t)}</option>`;
+  const cats=["CR","EN","VU","NT","LC","DD","RE","NA","NE"],cs=["CR","EN","VU","NT","LC","DD"];
+  const h=habOf(b.s)||"",nv=natOf(b.s)||"";
+  const natOpts=o("","Non renseignée",nv)+`<optgroup label="Nicheuse">${cats.map(c=>o(c,RL[c]+" ("+c+")",nv)).join("")}</optgroup>`+[["h","Hivernante (non nicheuse)"],["p","De passage (non nicheuse)"]].map(([k,t])=>`<optgroup label="${t}">${cs.map(c=>o(k+c,RL[c]+" ("+c+")",nv)).join("")}</optgroup>`).join("");
+  const regs=REGIONS.filter(r=>regOf(r[0])).map(r=>{const c=regCat(r[0],b.s)||"";return `<label class="info" style="display:block;margin-top:6px">${esc(r[1])}</label><select data-or="${r[0]}">${o("","Absente de la liste",c)}${cats.map(x=>o(x,RL[x]+" ("+x+")",c)).join("")}</select>`}).join("");
+  return `<details data-oa="${esc(b.s)}" ${openA.has(b.s)?"open":""} style="margin-top:8px"><summary>Modifier les aides de cette espèce</summary>
+  <label class="info" style="display:block;margin-top:6px">Habitat principal</label>
+  <select data-oh>${o("","Non renseigné",h[0]||"")}${Object.entries(HN).map(([c,t])=>o(c,t,h[0]||"")).join("")}</select>
+  <label class="info" style="display:block;margin-top:6px">Autres habitats</label>
+  <div style="display:flex;flex-wrap:wrap;gap:4px 14px">${Object.entries(HN).map(([c,t])=>`<label style="display:flex;gap:6px;align-items:center;font-size:.9rem"><input type="checkbox" data-os="${c}" ${h.slice(1).includes(c)?"checked":""}> ${esc(t)}</label>`).join("")}</div>
+  <label class="info" style="display:block;margin-top:10px">Liste rouge nationale</label>
+  <select data-on>${natOpts}</select>
+  ${regs}
+  <div class="row"><button class="btn" data-sv="${esc(b.s)}">Enregistrer les aides</button><button class="btn alt" data-rs="${esc(b.s)}">Rétablir l’origine</button></div>
+  <p class="info omsg"></p></details>`;
+}
+function editPanel(b){
+  const cg=b.g||"Ajoutées";
+  return `<div class="ed"><label class="info">Groupe</label>
+  <select data-eg="${esc(b.s)}">${groupNames().map(g=>`<option${g===cg?" selected":""}>${esc(g)}</option>`).join("")}</select>
+  <input type="text" data-en="${esc(b.s)}" placeholder="ou nouveau groupe" aria-label="Nouveau groupe" maxlength="40">
+  <div class="row"><button class="btn" data-mv="${esc(b.s)}">Déplacer</button>${custom.includes(b)?`<button class="btn alt" data-del="${esc(b.s)}">Supprimer cette espèce</button>`:""}</div>${aidesPanel(b)}</div>`;
+}
+function setGroup(sci,g){
+  const b=species().find(x=>x.s===sci);if(!b)return;
+  b.g=g;
+  if(custom.includes(b))store.set("xc_custom",custom);else{gmap[sci]=g;store.set("xc_gmap",gmap)}
+}
+function delCustom(sci){
+  custom=custom.filter(b=>b.s!==sci);store.set("xc_custom",custom);
+  sel.delete(sci);saveSel();
+  delete kinds[sci];store.set("xc_kinds",kinds);
+  presets.forEach(p=>{p.sp=p.sp.filter(x=>x!==sci)});persist();
+  openE.delete(sci);renderList();
+}
+function fillCg(){
+  const v=$("cg").value||"Ajoutées";
+  $("cg").innerHTML=groupNames().map(g=>`<option${g===v?" selected":""}>${esc(g)}</option>`).join("");
+}
+function renderList(){
+  const f=$("filt").value.trim().toLowerCase();
+  let items=species().filter(b=>!f||(b.f+" "+b.s).toLowerCase().includes(f));
+  const col=new Intl.Collator("fr",{sensitivity:"base"});
+  if(order!=="def")items.sort((a,b)=>order==="la"?col.compare(a.s,b.s):col.compare(a.f||a.s,b.f||b.s));
+  let groupsArr=[...grp(items)];
+  if(order==="def")groupsArr.sort((a,b)=>rank(a[0])-rank(b[0]));
+  else groupsArr.sort((a,b)=>(a[0]==="Ajoutées")-(b[0]==="Ajoutées")||col.compare(a[0],b[0]));
+  $("list").innerHTML=groupsArr.map(([g,l])=>`<details data-g="${esc(g)}" ${f||openG.has(g)?"open":""}><summary><strong>${esc(g)}</strong> <i data-gc="${esc(g)}"></i></summary>
+  <div class="row"><button class="gb" data-ga="${esc(g)}|1">Cocher le groupe</button><button class="gb" data-ga="${esc(g)}|0">Décocher le groupe</button></div>
+  ${l.map(b=>`<div class="sp"><input type="checkbox" id="c_${esc(b.s)}" data-s="${esc(b.s)}" ${sel.has(b.s)?"checked":""}>
+  <label for="c_${esc(b.s)}">${esc(b.f||b.s)} <i>${esc(b.s)}</i></label><select class="ks" data-k="${esc(b.s)}" aria-label="Type de son pour ${esc(b.f||b.s)}"><option value="">Par défaut</option><option value="song"${kinds[b.s]==="song"?" selected":""}>Chant</option><option value="call"${kinds[b.s]==="call"?" selected":""}>Cri</option><option value="all"${kinds[b.s]==="all"?" selected":""}>Les deux</option></select><button data-p="${esc(b.s)}" aria-label="Écouter ${esc(b.f||b.s)}">Écouter</button><button data-e="${esc(b.s)}" aria-expanded="${openE.has(b.s)}">Modifier</button></div>${openE.has(b.s)?editPanel(b):""}`).join("")}</details>`).join("")||"<p class='info'>Aucune espèce.</p>";
+  updCounts();fillCg();
+}
+$("list").addEventListener("toggle",e=>{const d=e.target.dataset||{};if(d.g){e.target.open?openG.add(d.g):openG.delete(d.g)}if(d.oa){e.target.open?openA.add(d.oa):openA.delete(d.oa)}},true);
+$("list").onchange=e=>{
+  const k=e.target.dataset.k;
+  if(k){const v=e.target.value;v?kinds[k]=v:delete kinds[k];store.set("xc_kinds",kinds);return}
+  const s=e.target.dataset.s;if(!s)return;e.target.checked?sel.add(s):sel.delete(s);saveSel();updCounts()};
+$("list").onclick=async e=>{
+  const ga=e.target.dataset.ga;
+  if(ga){const[g,v]=ga.split("|");
+    species().filter(b=>(b.g||"Ajoutées")===g).forEach(b=>v==="1"?sel.add(b.s):sel.delete(b.s));
+    saveSel();renderList();return}
+  const ed=e.target.dataset.e;
+  if(ed){openE.has(ed)?openE.delete(ed):openE.add(ed);renderList();return}
+  const sv=e.target.dataset.sv;
+  if(sv){
+    const box=e.target.closest(".ed");
+    const main=box.querySelector("[data-oh]").value;
+    const sec=[...box.querySelectorAll("[data-os]")].filter(x=>x.checked&&x.dataset.os!==main).map(x=>x.dataset.os).join("");
+    const o=ovr[sv]||(ovr[sv]={});
+    o.hab=main?main+sec:"";
+    o.nat=box.querySelector("[data-on]").value;
+    o.reg=o.reg||{};box.querySelectorAll("[data-or]").forEach(x=>{o.reg[x.dataset.or]=x.value});
+    store.set("xc_ovr",ovr);
+    box.querySelector(".omsg").textContent="Aides enregistrées pour cette espèce.";return}
+  const rs=e.target.dataset.rs;
+  if(rs){delete ovr[rs];store.set("xc_ovr",ovr);renderList();return}
+  const mv=e.target.dataset.mv;
+  if(mv){
+    const box=e.target.closest(".ed");
+    const n=box.querySelector("[data-en]").value.trim().replace(/\s+/g," ")||box.querySelector("[data-eg]").value;
+    setGroup(mv,n);openE.delete(mv);openG.add(n);renderList();return}
+  const dl=e.target.dataset.del;
+  if(dl){const b=species().find(x=>x.s===dl);if(b&&confirm("Supprimer « "+(b.f||b.s)+" » de ta liste ?"))delCustom(dl);return}
+  const s=e.target.dataset.p;if(!s)return;
+  const b=species().find(x=>x.s===s);$("prev").classList.remove("hid");
+  $("prevname").textContent="Chargement : "+(b.f||b.s);
+  try{const r=await getRecs(s);if(!r.length){$("prevname").textContent="Aucun enregistrement européen.";return}
+    const rec=r[Math.random()*r.length|0];$("prevname").innerHTML=`${esc(b.f||b.s)} — ${esc(rec.rec)}, ${esc(rec.cnt)} · <a href="${esc(fix(rec.url))}" target="_blank" rel="noopener">XC${esc(rec.id)}</a>`;
+    $("prevaud").src=fix(rec.file);$("prevaud").play().catch(()=>{})}
+  catch(err){$("prevname").innerHTML=`<span class="err">${esc(err.message)}</span>`}
+};
+function choosePre(v){
+  active=v;persist();
+  const p=curPre();
+  if(p){sel=new Set(p.sp.filter(x=>species().some(b=>b.s===x)));saveSel()}
+  renderList();
+  refreshPlan();
+}
+$("pre").onchange=()=>choosePre($("pre").value);
+$("qpre").onchange=()=>choosePre($("qpre").value);
+$("qdraw").value=draw;$("qsug").value=suggMode;
+function setHelpBoxes(){$("qhelpT").checked=helpOn.type;$("qhelpH").checked=helpOn.hab;$("qhelpR").checked=helpOn.red}
+setHelpBoxes();
+$("qhelpT").onchange=$("qhelpH").onchange=$("qhelpR").onchange=()=>{helpOn={type:$("qhelpT").checked,hab:$("qhelpH").checked,red:$("qhelpR").checked};store.set("xc_help",helpOn);updHelp()};
+$("qsug").onchange=()=>{suggMode=$("qsug").value;store.set("xc_sugg",suggMode);updSug()};
+$("qmode").value=qmode;$("qdraw").disabled=qmode==="full";
+$("qmode").onchange=()=>{qmode=$("qmode").value;store.set("xc_qmode",qmode);$("qdraw").disabled=qmode==="full";refreshPlan()};
+$("qdraw").onchange=()=>{draw=$("qdraw").value;store.set("xc_draw",draw);refreshPlan()};
+$("pnew").onclick=()=>{
+  const n=$("pname").value.trim();
+  if(!n){$("pstat").textContent="Écris un nom pour la nouvelle sélection.";return}
+  const p={id:"p"+Date.now(),name:n,sp:[...sel]};
+  presets.push(p);active=p.id;persist();$("pname").value="";renderPre();
+};
+$("psave").onclick=()=>{const p=curPre();if(!p)return;p.sp=[...sel];persist();renderPre()};
+$("pren").onclick=()=>{
+  const p=curPre(),n=$("pname").value.trim();
+  if(!p)return;
+  if(!n){$("pstat").textContent="Écris le nouveau nom dans le champ ci-dessous.";return}
+  p.name=n;persist();$("pname").value="";renderPre();
+};
+$("pdel").onclick=()=>{
+  const p=curPre();
+  if(p&&confirm("Supprimer la sélection « "+p.name+" » ?")){presets=presets.filter(x=>x!==p);active="";persist();renderPre()}
+};
+$("sort").value=order;
+$("sort").onchange=()=>{order=$("sort").value;store.set("xc_sort",order);renderList()};
+$("filt").oninput=renderList;
+$("all").onclick=()=>{species().forEach(b=>sel.add(b.s));saveSel();renderList()};
+$("none").onclick=()=>{sel.clear();saveSel();renderList()};
+$("core").onclick=()=>{sel=new Set(ALL.filter(b=>b.core).map(b=>b.s));saveSel();renderList()};
+$("cadd").onclick=()=>{
+  const s=$("cs").value.trim().replace(/\s+/g," ");
+  if(!/^[A-Z][a-z]+ [a-z]+$/.test(s)){alert("Format attendu : Genre espèce (ex. Bubo bubo).");return}
+  const f=$("cf").value.trim();
+  const dup=species().find(b=>b.s===s||(f&&b.f&&norm(b.f)===norm(f)));
+  if(dup){alert("Cette espèce existe déjà : "+(dup.f||dup.s)+" ("+dup.s+"), groupe « "+(dup.g||"Ajoutées")+" ». Elle a été cochée.");sel.add(dup.s);saveSel();renderList();return}
+  custom.push({s,f,g:$("cg").value||"Ajoutées"});store.set("xc_custom",custom);
+  sel.add(s);saveSel();$("cs").value=$("cf").value="";renderList();
+};
+
+/* ---------- Entraînement ---------- */
+let tr=store.get("xc_tr",{sp:[],types:["song"],ns:3,nq:10});
+let ts={phase:"setup",list:[],study:[],i:0,pools:{},picks:{},q:null};
+let trPre=store.get("xc_trpre",[]),trActive=store.get("xc_tractive","");
+const trCur=()=>trPre.find(p=>p.id===trActive);
+const trPersist=()=>{store.set("xc_trpre",trPre);store.set("xc_tractive",trActive)};
+function trPreRender(){
+  if(!trCur())trActive="";
+  const sel=$("trpre");if(!sel)return;
+  sel.innerHTML='<option value="">Nouvel entraînement</option>'+trPre.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} (${p.sp.length})</option>`).join("");
+  sel.value=trActive;
+  const p=trCur();
+  const same=p&&p.sp.length===tr.sp.length&&p.sp.every(x=>tr.sp.includes(x))&&p.types.length===tr.types.length&&p.types.every(x=>tr.types.includes(x))&&p.ns===tr.ns&&p.nq===tr.nq;
+  $("trstat").textContent=!p?"Non enregistré. Donne-lui un nom pour le garder et le réutiliser.":same?"Entraînement enregistré.":"Modifications non enregistrées.";
+  $("trsave").disabled=!p||same;$("trren").disabled=!p;$("trdel").disabled=!p;
+}
+const TT={song:"Chant",call:"Cri",alarm:"Alarme"};
+const trSave=()=>store.set("xc_tr",tr);
+const trBox=()=>$("trbox");
+function typeCats(t){
+  const k=String(t||"").toLowerCase().split(",").map(x=>x.trim()),c=[];
+  if(k.some(x=>x.includes("song")))c.push("song");
+  if(k.some(x=>x.includes("alarm")))c.push("alarm");
+  if(k.some(x=>x.includes("call")&&!x.includes("alarm")))c.push("call");
+  return c;
+}
+function trPick(arr,n){
+  const out=[],used=new Set();
+  for(const r of shuffle(arr)){if(out.length>=n)break;if(!used.has(r.rec)){used.add(r.rec);out.push(r)}}
+  for(const r of shuffle(arr)){if(out.length>=n)break;if(!out.includes(r))out.push(r)}
+  return out;
+}
+const trStop=()=>trBox().querySelectorAll("audio").forEach(a=>{a.onplay=()=>trBox().querySelectorAll("audio").forEach(o=>{if(o!==a)o.pause()})});
+function trSetup(keep){
+  const prev=keep&&$("tadd")?$("tadd").value:"",prevN=keep&&$("trname")?$("trname").value:"";
+  ts.phase="setup";
+  const list=tr.sp.map(s=>species().find(b=>b.s===s)).filter(Boolean);
+  const opt=(vals,cur)=>vals.map(v=>`<option${v===cur?" selected":""}>${v}</option>`).join("");
+  trBox().innerHTML=`<p><strong>Mes entraînements enregistrés</strong></p>
+  <select id="trpre" aria-label="Entraînements enregistrés"></select>
+  <p class="info" id="trstat"></p>
+  <div class="row"><button class="btn alt" id="trsave">Enregistrer les modifications</button><button class="btn alt" id="trren">Renommer</button><button class="btn alt" id="trdel">Supprimer</button></div>
+  <div class="row"><input type="text" id="trname" placeholder="Nom (pour créer ou renommer)" aria-label="Nom de l’entraînement" maxlength="60"><button class="btn" id="trnew">Enregistrer sous ce nom</button></div>
+  <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+  <p><strong>1. Espèces à étudier</strong></p>
+  <div class="sug" id="tchips">${list.map(b=>`<button type="button" data-rm="${esc(b.s)}" aria-label="Retirer ${esc(b.f||b.s)}">${esc(b.f||b.s)} ✕</button>`).join("")||"<span class='info'>Aucune espèce pour l’instant.</span>"}</div>
+  <input type="text" id="tadd" style="margin-top:10px" placeholder="Ajouter une espèce (quelques lettres)" autocomplete="off" aria-label="Ajouter une espèce">
+  <div class="sug" id="tsugadd"></div>
+  <div class="row"><button class="btn alt" id="tfromsel">Ajouter ma sélection du quiz</button><button class="btn alt" id="tclear">Tout retirer</button></div>
+  <p class="info">Choisis des espèces qui se ressemblent (2 à 12).</p>
+  <p><strong>2. Types d’enregistrement</strong></p>
+  ${Object.entries(TT).map(([k,v])=>`<label style="display:flex;gap:8px;align-items:center;margin-top:4px;cursor:pointer"><input type="checkbox" data-tt="${k}" style="width:20px;height:20px;accent-color:var(--acc)" ${tr.types.includes(k)?"checked":""}> <span>${v}</span></label>`).join("")}
+  <p style="margin-top:14px"><strong>3. Réglages</strong></p>
+  <label class="info" for="tns">Enregistrements par espèce pendant l’étude</label>
+  <select id="tns">${opt(["2","3","4","5"],String(tr.ns))}</select>
+  <label class="info" for="tnq" style="display:block;margin-top:8px">Questions du quiz final</label>
+  <select id="tnq">${opt(["5","10","15","20"],String(tr.nq))}</select>
+  <div class="row"><button class="btn" id="tgo">Lancer l’entraînement</button></div>
+  <p class="info" id="tmsg"></p>`;
+  $("tadd").oninput=()=>{
+    const l=suggestFrom($("tadd").value,species().filter(b=>!tr.sp.includes(b.s)));
+    $("tsugadd").innerHTML=l.map(o=>`<button type="button" data-ad="${esc(o.b.s)}">${esc(o.b.f||o.b.s)} <i>${esc(o.b.s)}</i></button>`).join("");
+  };
+  $("tsugadd").onclick=e=>{const c=e.target.closest("[data-ad]");if(c){tr.sp.push(c.dataset.ad);trSave();trSetup(true)}};
+  $("tchips").onclick=e=>{const c=e.target.closest("[data-rm]");if(c){tr.sp=tr.sp.filter(x=>x!==c.dataset.rm);trSave();trSetup(true)}};
+  $("tfromsel").onclick=()=>{poolNow().forEach(b=>{if(!tr.sp.includes(b.s)&&tr.sp.length<12)tr.sp.push(b.s)});trSave();trSetup(true)};
+  $("tclear").onclick=()=>{tr.sp=[];trSave();trSetup()};
+  trBox().querySelectorAll("[data-tt]").forEach(c=>c.onchange=()=>{tr.types=[...trBox().querySelectorAll("[data-tt]")].filter(x=>x.checked).map(x=>x.dataset.tt);trSave();trPreRender()});
+  $("tns").onchange=()=>{tr.ns=+$("tns").value;trSave();trPreRender()};
+  $("tnq").onchange=()=>{tr.nq=+$("tnq").value;trSave();trPreRender()};
+  if(prev){$("tadd").value=prev;$("tadd").oninput();$("tadd").focus();$("tadd").setSelectionRange(prev.length,prev.length)}
+  $("trname").value=prevN;
+  $("trpre").onchange=()=>{
+    trActive=$("trpre").value;trPersist();
+    const p=trCur();
+    if(p){tr.sp=p.sp.filter(x=>species().some(b=>b.s===x));tr.types=[...p.types];tr.ns=p.ns;tr.nq=p.nq;trSave()}
+    trSetup();
+  };
+  $("trnew").onclick=()=>{
+    const n=$("trname").value.trim();
+    if(!n){$("trstat").textContent="Écris un nom pour l’entraînement.";return}
+    if(!tr.sp.length){$("trstat").textContent="Ajoute d’abord au moins une espèce.";return}
+    const p={id:"t"+Date.now(),name:n,sp:[...tr.sp],types:[...tr.types],ns:tr.ns,nq:tr.nq};
+    trPre.push(p);trActive=p.id;trPersist();trSetup(true);$("trname").value="";
+  };
+  $("trsave").onclick=()=>{const p=trCur();if(!p)return;Object.assign(p,{sp:[...tr.sp],types:[...tr.types],ns:tr.ns,nq:tr.nq});trPersist();trPreRender()};
+  $("trren").onclick=()=>{
+    const p=trCur(),n=$("trname").value.trim();if(!p)return;
+    if(!n){$("trstat").textContent="Écris le nouveau nom dans le champ ci-dessous.";return}
+    p.name=n;trPersist();trSetup(true);$("trname").value="";
+  };
+  $("trdel").onclick=()=>{
+    const p=trCur();
+    if(p&&confirm("Supprimer l’entraînement « "+p.name+" » ?")){trPre=trPre.filter(x=>x!==p);trActive="";trPersist();trSetup(true)}
+  };
+  trPreRender();
+  $("tgo").onclick=trLaunch;
+}
+async function trLaunch(){
+  const msg=t=>{$("tmsg").textContent=t};
+  const list=tr.sp.map(s=>species().find(b=>b.s===s)).filter(Boolean);
+  if(list.length<2)return msg("Choisis au moins 2 espèces.");
+  if(!tr.types.length)return msg("Coche au moins un type d’enregistrement.");
+  if(!key)return msg("Ajoute ta clé API dans l’onglet Réglages.");
+  trBox().innerHTML="Préparation des enregistrements…";
+  ts.pools={};ts.picks={};const missing=[];
+  try{
+    for(const b of list){
+      const raw=await getRaw(b.s);
+      const p=raw.filter(r=>typeCats(r.type).some(c=>tr.types.includes(c)));
+      if(p.length)ts.pools[b.s]=p;else missing.push(b.f||b.s);
+    }
+  }catch(e){trSetup();$("tmsg").textContent=e.message;return}
+  ts.list=list.filter(b=>ts.pools[b.s]);
+  if(ts.list.length<2){trSetup();$("tmsg").textContent="Pas assez d’enregistrements de ces types en Europe"+(missing.length?" ("+missing.join(", ")+")":"")+". Change les types ou les espèces.";return}
+  ts.study=[...ts.list];ts.i=0;ts.note=missing.length?"Sans enregistrement de ces types, écartées : "+missing.join(", ")+".":"";
+  trStudy();
+}
+function trStudy(){
+  ts.phase="study";
+  const b=ts.study[ts.i],last=ts.i===ts.study.length-1;
+  if(!ts.picks[b.s])ts.picks[b.s]=trPick(ts.pools[b.s],tr.ns);
+  const recs=ts.picks[b.s];
+  trBox().innerHTML=`<p class="score">Étude : espèce ${ts.i+1} / ${ts.study.length}</p>
+  ${ts.note&&ts.i===0?`<p class="info">${esc(ts.note)}</p>`:""}
+  <h2 style="margin:0">${esc(b.f||b.s)}</h2><p class="info"><i>${esc(b.s)}</i></p>${habHtml(b)}${redHtml(b)}
+  ${recs.map((r,k)=>`<div style="margin-top:12px"><p class="info" style="margin:0 0 4px">Enregistrement ${k+1} · ${esc(frType(r.type))} · ${esc(r.rec)}, ${esc(r.loc)}</p><audio controls preload="none" src="${esc(fix(r.file))}"></audio></div>`).join("")}
+  <p class="info">${ts.pools[b.s].length} enregistrement(s) disponible(s) pour ces types.</p>
+  <div class="row"><button class="btn alt" id="tprev" ${ts.i?"":"disabled"}>Précédente</button><button class="btn alt" id="tmore">Autres enregistrements</button><button class="btn" id="tnext">${last?"Passer au quiz":"Suivante"}</button></div>
+  <div class="row"><button class="btn alt" id="tquit">Quitter l’entraînement</button></div>`;
+  trStop();
+  $("tprev").onclick=()=>{ts.i--;trStudy()};
+  $("tmore").onclick=()=>{ts.picks[b.s]=trPick(ts.pools[b.s],tr.ns);trStudy()};
+  $("tnext").onclick=()=>{if(last)trQuizStart();else{ts.i++;trStudy()}};
+  $("tquit").onclick=trSetup;
+}
+function trQuizStart(){
+  ts.phase="quiz";
+  let bag=[];const seq=[];
+  while(seq.length<tr.nq){if(!bag.length)bag=shuffle(ts.list);seq.push(bag.pop())}
+  ts.q={seq,i:0,ok:0,res:{},conf:[],used:new Set(),cur:null,sl:[],si:-1};
+  ts.list.forEach(b=>{ts.q.res[b.s]={a:0,ok:0}});
+  trQuestion();
+}
+function trQuestion(){
+  const q=ts.q;
+  if(q.i>=q.seq.length){trEnd();return}
+  const b=q.seq[q.i],pool=ts.pools[b.s],fresh=pool.filter(r=>!q.used.has(r.id)),src=fresh.length?fresh:pool;
+  const rec=src[Math.random()*src.length|0];q.used.add(rec.id);q.cur={b,rec,done:false};
+  const col=new Intl.Collator("fr",{sensitivity:"base"});
+  q.opts=[...ts.list].sort((x,y)=>col.compare(x.f||x.s,y.f||y.s));
+  trBox().innerHTML=`<p class="score">Quiz : question ${q.i+1} / ${q.seq.length}</p>
+  <audio id="taud" controls src="${esc(fix(rec.file))}"></audio>
+  <p class="info" style="margin:12px 0 0">Quelle espèce entends-tu ?</p>
+  <div class="choices" id="tch">${q.opts.map((o,i)=>`<button type="button" data-ci="${i}">${esc(o.f||o.s)}</button>`).join("")}</div>
+  <div id="trev"></div>`;
+  $("taud").play().catch(()=>{});
+  $("tch").onclick=e=>{const c=e.target.closest("[data-ci]");if(c)trAnswer(q.opts[+c.dataset.ci])};
+}
+function trAnswer(pick){
+  const q=ts.q,c=q.cur;if(c.done)return;
+  c.done=true;
+  const ok=pick===c.b;
+  q.res[c.b.s].a++;
+  if(ok){q.res[c.b.s].ok++;q.ok++}else q.conf.push({want:c.b,got:pick});
+  q.i++;
+  [...$("tch").children].forEach((btn,i)=>{
+    btn.disabled=true;const o=q.opts[i];
+    if(o===c.b){btn.classList.add("good");btn.innerHTML=`${esc(o.f||o.s)} <small>${esc(o.s)}</small>`}
+    else if(o===pick)btn.classList.add("bad");
+  });
+  $("trev").innerHTML=`<p style="color:${ok?"var(--ok)":"var(--ko)"}"><strong>${ok?"Bonne réponse.":"Raté : c’était "+esc(c.b.f||c.b.s)+"."}</strong></p>${recInfo(c.rec)}
+  <div class="row"><button class="btn" id="tnx">${q.i>=q.seq.length?"Voir le résultat":"Question suivante"}</button></div>`;
+  $("tnx").onclick=trQuestion;$("tnx").focus();
+}
+function trEnd(){
+  ts.phase="end";
+  const q=ts.q,n=q.seq.length;
+  const rows=ts.list.map(b=>{const r=q.res[b.s];return r.a?`<li>${esc(b.f||b.s)} : ${r.ok} / ${r.a}</li>`:""}).join("");
+  const cf={};q.conf.forEach(x=>{const k=(x.got.f||x.got.s)+" pris pour "+(x.want.f||x.want.s);cf[k]=(cf[k]||0)+1});
+  const cfl=Object.entries(cf).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<li>${esc(k)}${v>1?" ("+v+" fois)":""}</li>`).join("");
+  const bad=ts.list.filter(b=>q.res[b.s].a&&q.res[b.s].ok<q.res[b.s].a);
+  trBox().innerHTML=`<h2 style="margin:0">Quiz terminé</h2>
+  <p style="font-size:2.2rem;margin:.2em 0"><strong>${q.ok} / ${n}</strong></p>
+  <p>Résultat par espèce :</p><ul>${rows}</ul>
+  ${cfl?`<p>Confusions :</p><ul>${cfl}</ul>`:""}
+  <div class="row"><button class="btn" id="tagain">Refaire un quiz</button>${bad.length?`<button class="btn alt" id="tbad">Revoir les espèces ratées</button>`:""}<button class="btn alt" id="tnew">Nouvel entraînement</button></div>`;
+  $("tagain").onclick=trQuizStart;
+  if($("tbad"))$("tbad").onclick=()=>{ts.study=bad;ts.i=0;ts.picks={};trStudy()};
+  $("tnew").onclick=trSetup;
+}
+trSetup();
+
+function renderRegBoxes(){
+  const box=$("qregbox");if(!box)return;
+  const ids=[["nat","Nationale (UICN France, 2016)",true],...REGIONS.map(r=>[r[0],r[1]+" (ancienne région)",!!regOf(r[0])])];
+  box.innerHTML=ids.map(([id,nm,on])=>`<label style="display:flex;gap:8px;align-items:center;margin-top:4px;${on?"cursor:pointer":"opacity:.55"}"><input type="checkbox" data-rg="${id}" ${on?"":"disabled"} ${(id==="nat"?redSel.nat:redSel.reg.includes(id))?"checked":""} style="width:18px;height:18px;accent-color:var(--acc)"> <span>${esc(nm)}${on?"":" (liste non intégrée)"}</span></label>`).join("");
+  regSummary();
+}
+function regSummary(){
+  const n=REGIONS.filter(r=>redSel.reg.includes(r[0])&&regOf(r[0])).map(r=>r[1]);
+  const parts=[];
+  if(redSel.nat)parts.push("nationale");
+  if(n.length)parts.push(n.length<=2?n.join(", "):n.length+" régions");
+  $("qregsum").textContent="Listes rouges à afficher : "+(parts.join(" + ")||"aucune");
+}
+$("qreg").onchange=e=>{
+  const id=e.target.dataset.rg;if(!id)return;
+  if(id==="nat")redSel.nat=e.target.checked;
+  else redSel.reg=e.target.checked?[...new Set([...redSel.reg,id])]:redSel.reg.filter(x=>x!==id);
+  store.set("xc_red",redSel);regSummary();updHelp();
+};
+function renderRegSettings(){
+  const v=$("rgsel").value||"NPC";
+  $("rgsel").innerHTML=REGIONS.map(r=>`<option value="${r[0]}"${r[0]===v?" selected":""}>${esc(r[1])}</option>`).join("");
+  $("rgstat").textContent="Listes intégrées : "+(REGIONS.filter(r=>regOf(r[0])).map(r=>r[1]+" ("+Object.keys(regOf(r[0])).length+" espèces"+(REGB[r[0]]&&!regData[r[0]]?", intégrée":", importée")+")").join(", ")||"aucune")+".";
+}
+$("rgimp").onclick=()=>{
+  const id=$("rgsel").value,map={},bad=[];let ok=0;
+  $("rgtxt").value.split(/\r?\n/).forEach(l=>{
+    l=l.trim();if(!l)return;
+    let parts=l.split(/[\t;|]/).map(x=>x.trim()).filter(Boolean);
+    if(parts.length<2)parts=l.split(",").map(x=>x.trim()).filter(Boolean);
+    const cat=parts.find(x=>/^(CR|EN|VU|NT|LC|DD|RE|NA|NE)$/i.test(x));
+    const b=cat&&parts.filter(x=>x!==cat).map(n=>species().find(y=>norm(y.s)===norm(n)||norm(y.f||"")===norm(n))).find(Boolean);
+    if(b){map[b.s]=cat.toUpperCase();ok++}else bad.push(l.slice(0,40));
+  });
+  if(!ok){$("rgmsg").textContent="Aucune ligne reconnue. Format attendu : « Mésange bleue ; LC ».";return}
+  regData[id]=map;store.set("xc_regdata",regData);
+  $("rgmsg").textContent=ok+" espèce(s) importée(s)."+(bad.length?" Non reconnues ("+bad.length+") : "+bad.slice(0,8).join(" / ")+(bad.length>8?"…":""):"");
+  $("rgtxt").value="";renderRegSettings();renderRegBoxes();
+};
+$("rgdel").onclick=()=>{
+  const id=$("rgsel").value;
+  if(!regData[id]){$("rgmsg").textContent=REGB[id]?"Cette liste est intégrée à l’appli : elle ne peut pas être effacée (une liste importée la remplace, mais peut être effacée).":"Aucune liste importée pour cette région.";return}
+  if(confirm("Effacer la liste importée de cette région ?")){delete regData[id];store.set("xc_regdata",regData);redSel.reg=redSel.reg.filter(x=>x!==id);store.set("xc_red",redSel);renderRegSettings();renderRegBoxes();updHelp()}
+};
+redSel.reg=redSel.reg.filter(id=>regOf(id));
+renderRegSettings();renderRegBoxes();
+function snapshot(){
+  return{xc_key:key,xc_kind:kind,xc_custom:custom,xc_sel:[...sel],xc_stats:stats,xc_ovr:ovr,xc_statsfull:statsFull,xc_hist:store.get("xc_hist",[]),xc_presets:presets,xc_active:active,xc_kinds:kinds,xc_gmap:gmap,xc_sort:order,xc_draw:draw,xc_sugg:suggMode,xc_help:helpOn,xc_qmode:qmode,xc_tr:tr,xc_trpre:trPre,xc_tractive:trActive,xc_red:redSel,xc_regdata:regData};
+}
+const backupText=()=>JSON.stringify({app:"chants-oiseaux",version:1,date:new Date().toISOString(),data:snapshot()},null,1);
+function applyData(d){
+  const g=(k,v)=>d[k]!==undefined?d[k]:v;
+  key=g("xc_key",key);kind=g("xc_kind",kind);custom=g("xc_custom",custom);
+  sel=new Set(g("xc_sel",[...sel]));stats=g("xc_stats",stats);ovr=g("xc_ovr",ovr);store.set("xc_ovr",ovr);statsFull=g("xc_statsfull",statsFull);store.set("xc_statsfull",statsFull);presets=g("xc_presets",presets);
+  active=g("xc_active",active);kinds=g("xc_kinds",kinds);gmap=g("xc_gmap",gmap);order=g("xc_sort",order);draw=g("xc_draw",draw);suggMode=g("xc_sugg",suggMode);store.set("xc_sugg",suggMode);qmode=g("xc_qmode",qmode);store.set("xc_qmode",qmode);$("qmode").value=qmode;$("qdraw").disabled=qmode==="full";tr=g("xc_tr",tr);store.set("xc_tr",tr);trPre=g("xc_trpre",trPre);trActive=g("xc_tractive",trActive);trPersist();
+  regData=g("xc_regdata",regData);store.set("xc_regdata",regData);redSel=g("xc_red",redSel);redSel.reg=redSel.reg.filter(id=>regOf(id));store.set("xc_red",redSel);renderRegSettings();renderRegBoxes();
+  helpOn=normHelp(g("xc_help",helpOn));store.set("xc_help",helpOn);setHelpBoxes();
+  const h=g("xc_hist",null);if(h)store.set("xc_hist",h);
+  ALL.forEach(b=>{b.g=gmap[b.s]||G0[b.s]});
+  store.set("xc_key",key);store.set("xc_kind",kind);store.set("xc_custom",custom);saveSel();store.set("xc_stats",stats);
+  store.set("xc_kinds",kinds);store.set("xc_gmap",gmap);store.set("xc_sort",order);store.set("xc_draw",draw);persist();
+  cache={};
+  $("key").value=key;$("kind").value=kind;$("sort").value=order;$("qdraw").value=draw;$("qsug").value=suggMode;
+  renderList();renderHist();refreshPlan();
+  if(ts.phase==="setup")trSetup();
+}
+const OKMSG="Sauvegarde restaurée.";
+function restore(text,silent){
+  let o;try{o=JSON.parse(text)}catch(e){return "Texte ou fichier illisible."}
+  if(!o||o.app!=="chants-oiseaux"||!o.data)return "Ce n’est pas une sauvegarde de cette appli.";
+  if(!silent&&!confirm("Remplacer tes données actuelles par cette sauvegarde ?"))return "Restauration annulée.";
+  applyData(o.data);return OKMSG;
+}
+$("bdl").onclick=()=>{
+  const t=backupText();$("bk").value=t;
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"application/json"}));
+    a.download="chants-oiseaux-sauvegarde.json";document.body.appendChild(a);a.click();a.remove();
+    $("bmsg").textContent="Sauvegarde téléchargée. Si rien ne s’est téléchargé, copie le texte ci-dessus dans un fichier."}
+  catch(e){$("bmsg").textContent="Téléchargement impossible ici : copie le texte ci-dessus dans un fichier."}
+};
+$("brest").onclick=()=>$("bfile").click();
+$("bfile").onchange=async()=>{const f=$("bfile").files[0];if(!f)return;$("bmsg").textContent=restore(await f.text());$("bfile").value=""};
+$("btxt").onclick=()=>{
+  $("bk").value=backupText();$("bk").select();
+  try{navigator.clipboard.writeText($("bk").value).then(()=>{$("bmsg").textContent="Texte copié. Colle-le dans un fichier que tu gardes."},()=>{$("bmsg").textContent="Sélectionne le texte et copie-le (Ctrl+C) dans un fichier que tu gardes."})}
+  catch(e){$("bmsg").textContent="Sélectionne le texte et copie-le (Ctrl+C) dans un fichier que tu gardes."}
+};
+$("btxtr").onclick=()=>{$("bmsg").textContent=restore($("bk").value)};
+$("bstat").textContent=storageOK?"Enregistrement automatique actif dans ce navigateur. Fais quand même une sauvegarde de temps en temps.":"Ce navigateur n’enregistre pas les données ici : télécharge une sauvegarde avant de fermer la page.";
+if(!storageOK){$("warn").classList.remove("hid");$("warn").textContent="Attention : tes données ne sont pas conservées quand tu fermes cette page. Ouvre le fichier directement depuis ton ordinateur, ou télécharge une sauvegarde (Réglages) avant de partir."}
+const fsOK=typeof window.showSaveFilePicker==="function"&&typeof window.showOpenFilePicker==="function";
+const FT=[{description:"Sauvegarde JSON",accept:{"application/json":[".json"]}}];
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open("xc_fs",1);r.onupgradeneeded=()=>r.result.createObjectStore("h");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function idbSet(k,v){try{const db=await idb();await new Promise((res,rej)=>{const t=db.transaction("h","readwrite");v===null?t.objectStore("h").delete(k):t.objectStore("h").put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}catch(e){}}
+async function idbGet(k){try{const db=await idb();return await new Promise((res,rej)=>{const q=db.transaction("h").objectStore("h").get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}catch(e){return null}}
+function scheduleWrite(){if(fsHandle&&fsReady){clearTimeout(fsTimer);fsTimer=setTimeout(writeFile,800)}}
+async function writeFile(){
+  if(!fsHandle||!fsReady)return;
+  try{const w=await fsHandle.createWritable();await w.write(backupText());await w.close();fsErr=""}
+  catch(e){fsReady=false;fsErr="Écriture impossible : clique sur « Reconnecter le fichier »."}
+  renderFs();
+}
+function renderFs(){
+  const on=fsHandle&&fsReady,link=fsHandle&&!fsReady;
+  $("fsnew").classList.toggle("hid",!fsOK||!!fsHandle);$("fsopen").classList.toggle("hid",!fsOK||!!fsHandle);
+  $("fsre").classList.toggle("hid",!link);$("fsoff").classList.toggle("hid",!fsHandle);
+  $("fsstat").textContent=fsErr||(!fsOK?"Non disponible dans ce navigateur : il faut Chrome ou Edge sur ordinateur, avec le fichier ouvert depuis ton ordinateur.":on?"Actif : chaque modification est écrite dans « "+fsHandle.name+" ».":link?"Fichier « "+fsHandle.name+" » lié. Clique sur « Reconnecter le fichier » pour le réactiver.":"Inactif. Crée un fichier (ou choisis ta sauvegarde existante) et tes données seront écrites dedans automatiquement.");
+}
+const fsFail=e=>{if(e&&e.name!=="AbortError"){fsErr="Impossible ici ("+(e.message||e.name)+"). Ouvre l’appli depuis ton ordinateur avec Chrome ou Edge.";renderFs()}};
+$("fsnew").onclick=async()=>{
+  try{
+    const h=await showSaveFilePicker({suggestedName:"chants-oiseaux-sauvegarde.json",types:FT});
+    fsHandle=h;fsReady=true;fsErr="";await idbSet("handle",h);await writeFile();
+  }catch(e){fsFail(e)}
+};
+$("fsopen").onclick=async()=>{
+  try{
+    const[h]=await showOpenFilePicker({types:FT});
+    if(await h.requestPermission({mode:"readwrite"})!=="granted"){fsErr="Autorisation d’écriture refusée.";renderFs();return}
+    const txt=await(await h.getFile()).text();
+    if(txt.trim()){const m=restore(txt);$("bmsg").textContent=m;if(m!==OKMSG)return}
+    fsHandle=h;fsReady=true;fsErr="";await idbSet("handle",h);await writeFile();
+  }catch(e){fsFail(e)}
+};
+$("fsre").onclick=async()=>{
+  try{
+    if(await fsHandle.requestPermission({mode:"readwrite"})!=="granted"){fsErr="Autorisation d’écriture refusée.";renderFs();return}
+    const txt=await(await fsHandle.getFile()).text();
+    if(txt.trim()){
+      const m=restore(txt);$("bmsg").textContent=m;
+      if(m!==OKMSG){fsHandle=null;fsReady=false;await idbSet("handle",null);fsErr="Fichier non chargé, donc délié. Tu peux en créer un nouveau.";renderFs();return}
+    }
+    fsReady=true;fsErr="";await writeFile();
+  }catch(e){fsFail(e)}
+};
+$("fsoff").onclick=async()=>{fsHandle=null;fsReady=false;fsErr="";await idbSet("handle",null);renderFs()};
+(async()=>{
+  renderFs();
+  if(!fsOK)return;
+  try{
+    const h=await idbGet("handle");if(!h)return;
+    fsHandle=h;
+    if(await h.queryPermission({mode:"readwrite"})==="granted"){
+      const txt=await(await h.getFile()).text();
+      fsReady=true;
+      const pristine=!store.get("xc_hist",[]).length&&!presets.length&&!Object.keys(stats).length&&!custom.length;
+      if(pristine&&txt.trim())restore(txt,true);
+    }
+  }catch(e){}
+  renderFs();
+})();
+$("key").value=key;$("kind").value=kind;
+$("save").onclick=()=>{key=$("key").value.trim();kind=$("kind").value;cache={};store.set("xc_key",key);store.set("xc_kind",kind);$("saved").textContent="Enregistré.";if(state==="idle")showIdle()};
+$("reset").onclick=()=>{stats={};statsFull={};score={ok:0,n:0};store.set("xc_stats",stats);store.set("xc_statsfull",statsFull);$("saved").textContent="Scores remis à zéro."};
+
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x===b));
+  document.querySelectorAll("audio").forEach(a=>a.pause());
+  ["quiz","tr","esp","hist","set"].forEach(id=>$(id).classList.toggle("hid",id!==b.dataset.t));
+  if(b.dataset.t==="quiz")refreshPlan();
+});
+$("hclear").onclick=()=>{if(confirm("Effacer tout l’historique ?")){store.set("xc_hist",[]);renderHist()}};
+renderList();renderHist();
+showIdle();
+</script>
+</body>
+</html>
