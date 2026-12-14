@@ -51,6 +51,7 @@ details{border-bottom:1px solid var(--line);padding:2px 0}summary{cursor:pointer
 <h1>Chants d’oiseaux</h1>
 <p class="sub">Enregistrements européens de xeno-canto, espèces observées en France.</p>
 <div id="warn" class="card err hid" role="alert"></div>
+<div id="upd" class="card hid" role="status"><span id="updtxt">Une nouvelle version de l’appli est disponible.</span> <button class="btn" id="updbtn" style="margin-left:8px">Mettre à jour</button></div>
 <nav role="tablist">
 <button role="tab" data-t="quiz" aria-selected="true">Quiz</button>
 <button role="tab" data-t="tr" aria-selected="false">Entraînement</button>
@@ -161,6 +162,7 @@ details{border-bottom:1px solid var(--line);padding:2px 0}summary{cursor:pointer
 </main>
 
 <script>
+const APP_VERSION="2026-12-14-a";
 const RAW=`# Passereaux
 Turdus merula|Merle noir*
 Turdus philomelos|Grive musicienne*
@@ -1380,6 +1382,24 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
 $("hclear").onclick=()=>{if(confirm("Effacer tout l’historique ?")){store.set("xc_hist",[]);renderHist()}};
 renderList();renderHist();
 showIdle();
+let lastUpd=0;
+async function checkUpdate(){
+  if(!/^https?:/.test(location.protocol)||Date.now()-lastUpd<300000)return;
+  lastUpd=Date.now();
+  try{
+    const r=await fetch(location.pathname+"?_="+Date.now(),{cache:"no-store"});
+    const m=(await r.text()).match(/APP_VERSION\s*=\s*"([^"]+)"/);
+    if(m&&m[1]!==APP_VERSION){
+      $("upd").classList.remove("hid");
+      $("updbtn").onclick=()=>{
+        if(state==="run"&&!confirm("Ton quiz en cours sera perdu. Mettre à jour maintenant ?"))return;
+        location.replace(location.pathname+"?v="+encodeURIComponent(m[1]));
+      };
+    }
+  }catch(e){}
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
+checkUpdate();
 </script>
 </body>
 </html>
