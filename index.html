@@ -509,7 +509,7 @@ const rawCache={};
 async function getRaw(sci){
   if(rawCache[sci])return rawCache[sci];
   if(!key)throw new Error("Ajoute ta clé API dans l’onglet Réglages.");
-  const[g,sp]=sci.split(" ");
+  const[g,sp]=((ovr[sci]&&ovr[sci].xc)||sci).split(" ");
   const q=`gen:${g} sp:${sp} area:europe`;
   let r,txt;
   try{r=await fetch(`https://xeno-canto.org/api/3/recordings?query=${encodeURIComponent(q)}&per_page=50&key=${encodeURIComponent(key)}`);txt=await r.text()}
@@ -856,6 +856,18 @@ function updCounts(){
   renderPre();
 }
 function groupNames(){const n=[...grp(species()).keys()];if(!n.includes("Ajoutées"))n.push("Ajoutées");return n.sort((a,b)=>rank(a)-rank(b))}
+function xcPanel(b){
+  const cur=(ovr[b.s]&&ovr[b.s].xc)||b.s;
+  return `<label class="info" style="display:block;margin-top:10px">Nom scientifique cherché sur xeno-canto</label>
+  <input type="text" data-xc="${esc(b.s)}" value="${esc(cur)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Nom scientifique cherché sur xeno-canto">
+  <div class="row"><button class="btn" data-xs="${esc(b.s)}">Enregistrer ce nom</button><button class="btn alt" data-xr="${esc(b.s)}">Rétablir</button></div>
+  <p class="info xmsg"></p>`;
+}
+function xcReset(sci){
+  delete rawCache[sci];
+  Object.keys(cache).forEach(k=>{if(k.startsWith(sci+"|"))delete cache[k]});
+  plan.forEach(q=>{if(q.b.s===sci)q.p=null});
+}
 function aidesPanel(b){
   const o=(v,t,c)=>`<option value="${v}"${v===c?" selected":""}>${esc(t)}</option>`;
   const cats=["CR","EN","VU","NT","LC","DD","RE","NA","NE"],cs=["CR","EN","VU","NT","LC","DD"];
@@ -878,7 +890,7 @@ function editPanel(b){
   return `<div class="ed"><label class="info">Groupe</label>
   <select data-eg="${esc(b.s)}">${groupNames().map(g=>`<option${g===cg?" selected":""}>${esc(g)}</option>`).join("")}</select>
   <input type="text" data-en="${esc(b.s)}" placeholder="ou nouveau groupe" aria-label="Nouveau groupe" maxlength="40">
-  <div class="row"><button class="btn" data-mv="${esc(b.s)}">Déplacer</button>${custom.includes(b)?`<button class="btn alt" data-del="${esc(b.s)}">Supprimer cette espèce</button>`:""}</div>${aidesPanel(b)}</div>`;
+  <div class="row"><button class="btn" data-mv="${esc(b.s)}">Déplacer</button>${custom.includes(b)?`<button class="btn alt" data-del="${esc(b.s)}">Supprimer cette espèce</button>`:""}</div>${xcPanel(b)}${aidesPanel(b)}</div>`;
 }
 function setGroup(sci,g){
   const b=species().find(x=>x.s===sci);if(!b)return;
@@ -922,6 +934,17 @@ $("list").onclick=async e=>{
     saveSel();renderList();return}
   const ed=e.target.dataset.e;
   if(ed){openE.has(ed)?openE.delete(ed):openE.add(ed);renderList();return}
+  const xs=e.target.dataset.xs,xr=e.target.dataset.xr;
+  if(xs||xr){
+    const sci=xs||xr,box=e.target.closest(".ed"),inp=box.querySelector("[data-xc]"),msg=box.querySelector(".xmsg");
+    const name=xr?sci:inp.value.trim().replace(/\s+/g," ");
+    if(!/^[A-Z][a-z]+ [a-z]+$/.test(name)){msg.textContent="Format attendu : Genre espèce (ex. Curruca communis).";return}
+    const o=ovr[sci]||(ovr[sci]={});
+    if(name===sci)delete o.xc;else o.xc=name;
+    if(!Object.keys(o).length)delete ovr[sci];
+    store.set("xc_ovr",ovr);xcReset(sci);inp.value=name;
+    msg.textContent=name===sci?"Nom d’origine rétabli.":"Enregistré : la prochaine recherche sur xeno-canto utilisera « "+name+" ».";
+    return}
   const sv=e.target.dataset.sv;
   if(sv){
     const box=e.target.closest(".ed");
@@ -934,7 +957,7 @@ $("list").onclick=async e=>{
     store.set("xc_ovr",ovr);
     box.querySelector(".omsg").textContent="Aides enregistrées pour cette espèce.";return}
   const rs=e.target.dataset.rs;
-  if(rs){delete ovr[rs];store.set("xc_ovr",ovr);renderList();return}
+  if(rs){const x=ovr[rs]&&ovr[rs].xc;delete ovr[rs];if(x)ovr[rs]={xc:x};store.set("xc_ovr",ovr);renderList();return}
   const mv=e.target.dataset.mv;
   if(mv){
     const box=e.target.closest(".ed");
