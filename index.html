@@ -127,6 +127,9 @@ details{border-bottom:1px solid var(--line);padding:2px 0}summary{cursor:pointer
 <option value="call">Cris</option>
 <option value="all">Chants et cris</option>
 </select>
+<label for="ahead" style="display:block;margin-top:14px"><strong>Questions préchargées à l’avance</strong></label>
+<select id="ahead"><option value="3">3 (économe en données)</option><option value="6">6 (recommandé)</option><option value="10">10 (plus rapide, plus de données)</option></select>
+<p class="info">Les sons des prochaines questions sont téléchargés pendant que tu réponds, pour qu’aucune attente ne se produise.</p>
 <div class="row"><button class="btn" id="save">Enregistrer</button><button class="btn alt" id="reset">Remettre les scores à zéro</button></div>
 <p class="info" id="saved"></p>
 </div>
@@ -162,7 +165,7 @@ details{border-bottom:1px solid var(--line);padding:2px 0}summary{cursor:pointer
 </main>
 
 <script>
-const APP_VERSION="2026-12-14-a";
+const APP_VERSION="2026-12-15-b";
 const RAW=`# Passereaux
 Turdus merula|Merle noir*
 Turdus philomelos|Grive musicienne*
@@ -567,7 +570,7 @@ function finish(){
     h.unshift({d:new Date().toISOString(),s:session.ok,missed:session.missed,pid:session.pid||"",pn:session.pn||"",a:session.helps||0,t:session.mode,n:session.total});
     store.set("xc_hist",h.slice(0,200));renderHist();
   }
-  const m=session.missed;
+  const m=session.missed;releaseAudio($("qbox"));
   $("qbox").innerHTML=`<h2 style="margin:0">${session.mode==="full"?"Quiz complet terminé":"Quiz terminé"}</h2>
   <p style="font-size:2.2rem;margin:.2em 0"><strong>${session.ok} / ${session.total}</strong>${session.mode==="full"&&session.total?` <span class="info">(${Math.round(session.ok/session.total*100)} %)</span>`:""}</p>
   ${session.skipped.length?`<p class="info">Espèces ignorées faute d’enregistrement européen : ${session.skipped.map(esc).join(", ")}.</p>`:""}
@@ -631,7 +634,58 @@ function load(i){
   const q=plan[i];if(!q)return Promise.resolve(null);
   return q.p||(q.p=getRecs(q.b.s).then(recs=>recs.length?{recs,rec:recs[Math.random()*recs.length|0]}:null).catch(()=>null));
 }
-function warm(i){load(i).then(r=>{if(r&&!r.a){r.a=new Audio();r.a.preload="auto";r.a.src=fix(r.rec.file)}})}
+let preAhead=store.get("xc_ahead",6),aQueue=Promise.resolve();
+const preEl=new Audio();preEl.preload="auto";
+function fetchBlob(rec){
+  if(rec._bp)return rec._bp;
+  const run=async()=>{
+    const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),20000);
+    try{
+      const r=await fetch(fix(rec.file),{signal:ctl.signal});
+      if(!r.ok)return null;
+      const ct=r.headers&&r.headers.get&&r.headers.get("content-type")||"";
+      rec._bu=URL.createObjectURL(new Blob([await r.arrayBuffer()],{type:/^audio\//.test(ct)?ct:"audio/mpeg"}));
+      return rec._bu;
+    }catch(e){return null}finally{clearTimeout(t)}
+  };
+  return rec._bp=aQueue=aQueue.then(run);
+}
+function warm(i){
+  load(i).then(r=>{
+    if(!r)return;
+    fetchBlob(r.rec).then(u=>{if(!u&&i===session.n+1)preEl.src=fix(r.rec.file)});
+  });
+}
+function freeOld(){
+  for(let i=0;i<session.n-1&&i<plan.length;i++){
+    const q=plan[i];
+    if(q&&q.p)q.p.then(r=>{if(r&&r.rec._bu){URL.revokeObjectURL(r.rec._bu);r.rec._bu=null;r.rec._bp=null}});
+  }
+}
+function releaseAudio(root){
+  (root||document).querySelectorAll("audio").forEach(a=>{try{a.pause();a.removeAttribute("src");a.load()}catch(e){}});
+}
+function playWhenReady(a,url,alt){
+  a.preload="auto";a.muted=false;a.volume=1;
+  let done=false,t=null;
+  const go=()=>{
+    if(done)return;done=true;clearTimeout(t);
+    a.play().catch(()=>{});
+    // lecture « muette » détectée (Chrome) : on repart sur l'adresse directe
+    if(alt&&alt!==url&&typeof a.webkitAudioDecodedByteCount==="number")
+      setTimeout(()=>{if(!a.paused&&a.currentTime>1&&a.webkitAudioDecodedByteCount===0){a.src=alt;a.load();a.play().catch(()=>{})}},2500);
+  };
+  a.addEventListener("canplaythrough",go,{once:true});
+  t=setTimeout(go,4000);
+  a.src=url;a.load();
+}
+function restartAudio(id,url){
+  const old=$(id);if(!old)return;
+  try{old.pause();old.removeAttribute("src");old.load()}catch(e){}
+  const n=old.cloneNode(false);old.replaceWith(n);
+  playWhenReady(n,url);
+}
+
 async function pump(max){
   pumpMax=Math.max(pumpMax,max);
   if(pumping)return;
@@ -646,7 +700,7 @@ function prepNext(){
   if(key&&plan.length){pump(3);for(let i=0;i<3;i++)warm(i)}
 }
 function showIdle(){
-  setState("idle");cur=null;
+  setState("idle");cur=null;releaseAudio($("qbox"));
   const box=$("qbox"),pool=poolNow();
   if(!key){box.innerHTML="Bienvenue. Commence par ajouter ta clé API xeno-canto dans l’onglet <strong>Réglages</strong>, puis reviens ici.";return}
   if(pool.length<2){box.innerHTML="Coche au moins 2 espèces dans l’onglet <strong>Espèces</strong>, ou choisis une sélection ci-dessus.";return}
@@ -741,25 +795,31 @@ async function next(){
   const box=$("qbox"),pool=poolNow();
   if(pool.length<2&&session.mode!=="full"){box.innerHTML="Coche au moins 2 espèces dans l’onglet <strong>Espèces</strong>.";return}
   if(!plan.length)buildPlan();
-  box.innerHTML="Recherche d’un enregistrement…";
+  const tm=setTimeout(()=>{box.innerHTML="Recherche d’un enregistrement…"},250),stop=()=>clearTimeout(tm);
   let q=plan[session.n],r,tries=0;
   while(true){
     r=await load(session.n);
     if(r)break;
     let recs;
-    try{recs=await getRecs(q.b.s)}catch(e){
+    try{recs=await getRecs(q.b.s)}catch(e){stop();
       box.innerHTML=`<p class="err">${esc(e.message)}</p><p class="info">Si le message évoque un blocage réseau (CORS), dis-le-moi : on passera par une autre méthode.</p><div class="row"><button class="btn" id="retry">Réessayer</button><button class="btn alt" id="abandon2">Abandonner le quiz</button></div>`;
       $("retry").onclick=()=>{q.p=null;next()};$("abandon2").onclick=showIdle;return;
     }
     if(recs.length){q.p=null;continue}
-    if(session.mode==="full"){session.skipped.push(q.b.f||q.b.s);plan.splice(session.n,1);session.total=plan.length;if(session.n>=session.total){finish();return}q=plan[session.n];continue}
-    if(++tries>8){box.innerHTML=`<p>Aucun enregistrement européen${kinds[q.b.s]?" de ce type":""} trouvé pour cette sélection.</p>`;return}
+    if(session.mode==="full"){session.skipped.push(q.b.f||q.b.s);plan.splice(session.n,1);session.total=plan.length;if(session.n>=session.total){stop();finish();return}q=plan[session.n];continue}
+    if(++tries>8){stop();box.innerHTML=`<p>Aucun enregistrement européen${kinds[q.b.s]?" de ce type":""} trouvé pour cette sélection.</p>`;return}
     q=plan[session.n]={b:weighted(pool.filter(x=>x!==q.b)),p:null};
   }
+  let srcUrl=fix(r.rec.file);
+  const bu=await Promise.race([fetchBlob(r.rec),new Promise(res=>setTimeout(()=>res(null),3500))]);
+  if(bu)srcUrl=bu;
+  stop();
   const b=q.b,recs=r.recs,rec=r.rec;
   cur={b,recs,rec,done:false};
+  releaseAudio(box);
   box.innerHTML=`<p class="score">Question ${session.n+1} / ${session.total}${session.mode==="full"?" · quiz complet":""}${curPre()?" · "+esc(curPre().name):""}</p>
-  <audio id="aud" controls src="${esc(fix(rec.file))}"></audio>
+  <audio id="aud" controls preload="auto"></audio>
+  <button type="button" class="btn alt" id="nosound" style="margin-top:8px;padding:6px 12px;font-size:.88rem">Pas de son ? Relancer le lecteur</button>
   <div class="row"><button class="btn alt" id="other">Autre enregistrement</button></div>
   <div style="margin-top:12px"><input type="text" id="ans" placeholder="Nom de l’espèce (français ou latin)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Nom de l’espèce">
   <div id="sug" class="sug" role="listbox" aria-label="Suggestions de noms"></div>
@@ -767,9 +827,10 @@ async function next(){
   <div id="help"></div>
   <div id="rev"></div>
   <div class="row" style="margin-top:18px"><button class="btn alt" id="abandon">Abandonner le quiz</button></div>`;
-  $("aud").play().catch(()=>{});
+  playWhenReady($("aud"),srcUrl,fix(rec.file));
+  $("nosound").onclick=()=>restartAudio("aud",fix(cur.rec.file));
   $("abandon").onclick=()=>{if(confirm("Abandonner ce quiz ? Il ne sera pas enregistré dans l’historique."))showIdle()};
-  $("other").onclick=()=>{if(cur.done)return;cur.rec=recs[Math.random()*recs.length|0];$("aud").src=fix(cur.rec.file);$("aud").play().catch(()=>{});updHelp()};
+  $("other").onclick=()=>{if(cur.done)return;cur.rec=recs[Math.random()*recs.length|0];restartAudio("aud",fix(cur.rec.file));updHelp()};
   $("ok").onclick=()=>answer($("ans").value,false);
   $("idk").onclick=()=>answer("",true);
   sugList=[];sugI=-1;
@@ -784,8 +845,9 @@ async function next(){
   };
   updHelp();
   $("ans").focus();
-  for(let k=1;k<=3;k++)warm(session.n+k);
-  pump(Math.min(plan.length,session.n+12));
+  for(let k=1;k<=preAhead;k++)warm(session.n+k);
+  pump(Math.min(plan.length,session.n+Math.max(12,preAhead*2)));
+  freeOld();
 }
 const norm=t=>String(t).toLowerCase().replace(/œ/g,"oe").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’'`´\-–]/g," ").replace(/[^a-z0-9 ]/g,"").replace(/\s+/g," ").trim();
 function lev(a,b){
@@ -1063,6 +1125,7 @@ function trSetup(keep){
   ts.phase="setup";
   const list=tr.sp.map(s=>species().find(b=>b.s===s)).filter(Boolean);
   const opt=(vals,cur)=>vals.map(v=>`<option${v===cur?" selected":""}>${v}</option>`).join("");
+  releaseAudio(trBox());
   trBox().innerHTML=`<p><strong>Mes entraînements enregistrés</strong></p>
   <select id="trpre" aria-label="Entraînements enregistrés"></select>
   <p class="info" id="trstat"></p>
@@ -1148,6 +1211,7 @@ function trStudy(){
   const b=ts.study[ts.i],last=ts.i===ts.study.length-1;
   if(!ts.picks[b.s])ts.picks[b.s]=trPick(ts.pools[b.s],tr.ns);
   const recs=ts.picks[b.s];
+  releaseAudio(trBox());
   trBox().innerHTML=`<p class="score">Étude : espèce ${ts.i+1} / ${ts.study.length}</p>
   ${ts.note&&ts.i===0?`<p class="info">${esc(ts.note)}</p>`:""}
   <h2 style="margin:0">${esc(b.f||b.s)}</h2><p class="info"><i>${esc(b.s)}</i></p>${habHtml(b)}${redHtml(b)}
@@ -1176,12 +1240,15 @@ function trQuestion(){
   const rec=src[Math.random()*src.length|0];q.used.add(rec.id);q.cur={b,rec,done:false};
   const col=new Intl.Collator("fr",{sensitivity:"base"});
   q.opts=[...ts.list].sort((x,y)=>col.compare(x.f||x.s,y.f||y.s));
+  releaseAudio(trBox());
   trBox().innerHTML=`<p class="score">Quiz : question ${q.i+1} / ${q.seq.length}</p>
-  <audio id="taud" controls src="${esc(fix(rec.file))}"></audio>
+  <audio id="taud" controls preload="auto"></audio>
+  <button type="button" class="btn alt" id="tnosound" style="margin-top:8px;padding:6px 12px;font-size:.88rem">Pas de son ? Relancer le lecteur</button>
   <p class="info" style="margin:12px 0 0">Quelle espèce entends-tu ?</p>
   <div class="choices" id="tch">${q.opts.map((o,i)=>`<button type="button" data-ci="${i}">${esc(o.f||o.s)}</button>`).join("")}</div>
   <div id="trev"></div>`;
-  $("taud").play().catch(()=>{});
+  playWhenReady($("taud"),fix(rec.file),fix(rec.file));
+  $("tnosound").onclick=()=>restartAudio("taud",fix(rec.file));
   $("tch").onclick=e=>{const c=e.target.closest("[data-ci]");if(c)trAnswer(q.opts[+c.dataset.ci])};
 }
 function trAnswer(pick){
@@ -1207,6 +1274,7 @@ function trEnd(){
   const cf={};q.conf.forEach(x=>{const k=(x.got.f||x.got.s)+" pris pour "+(x.want.f||x.want.s);cf[k]=(cf[k]||0)+1});
   const cfl=Object.entries(cf).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<li>${esc(k)}${v>1?" ("+v+" fois)":""}</li>`).join("");
   const bad=ts.list.filter(b=>q.res[b.s].a&&q.res[b.s].ok<q.res[b.s].a);
+  releaseAudio(trBox());
   trBox().innerHTML=`<h2 style="margin:0">Quiz terminé</h2>
   <p style="font-size:2.2rem;margin:.2em 0"><strong>${q.ok} / ${n}</strong></p>
   <p>Résultat par espèce :</p><ul>${rows}</ul>
@@ -1265,14 +1333,14 @@ $("rgdel").onclick=()=>{
 redSel.reg=redSel.reg.filter(id=>regOf(id));
 renderRegSettings();renderRegBoxes();
 function snapshot(){
-  return{xc_key:key,xc_kind:kind,xc_custom:custom,xc_sel:[...sel],xc_stats:stats,xc_ovr:ovr,xc_statsfull:statsFull,xc_hist:store.get("xc_hist",[]),xc_presets:presets,xc_active:active,xc_kinds:kinds,xc_gmap:gmap,xc_sort:order,xc_draw:draw,xc_sugg:suggMode,xc_help:helpOn,xc_qmode:qmode,xc_tr:tr,xc_trpre:trPre,xc_tractive:trActive,xc_red:redSel,xc_regdata:regData};
+  return{xc_key:key,xc_kind:kind,xc_custom:custom,xc_sel:[...sel],xc_stats:stats,xc_ovr:ovr,xc_statsfull:statsFull,xc_hist:store.get("xc_hist",[]),xc_presets:presets,xc_active:active,xc_kinds:kinds,xc_gmap:gmap,xc_sort:order,xc_draw:draw,xc_sugg:suggMode,xc_help:helpOn,xc_ahead:preAhead,xc_qmode:qmode,xc_tr:tr,xc_trpre:trPre,xc_tractive:trActive,xc_red:redSel,xc_regdata:regData};
 }
 const backupText=()=>JSON.stringify({app:"chants-oiseaux",version:1,date:new Date().toISOString(),data:snapshot()},null,1);
 function applyData(d){
   const g=(k,v)=>d[k]!==undefined?d[k]:v;
   key=g("xc_key",key);kind=g("xc_kind",kind);custom=g("xc_custom",custom);
   sel=new Set(g("xc_sel",[...sel]));stats=g("xc_stats",stats);ovr=g("xc_ovr",ovr);store.set("xc_ovr",ovr);statsFull=g("xc_statsfull",statsFull);store.set("xc_statsfull",statsFull);presets=g("xc_presets",presets);
-  active=g("xc_active",active);kinds=g("xc_kinds",kinds);gmap=g("xc_gmap",gmap);order=g("xc_sort",order);draw=g("xc_draw",draw);suggMode=g("xc_sugg",suggMode);store.set("xc_sugg",suggMode);qmode=g("xc_qmode",qmode);store.set("xc_qmode",qmode);$("qmode").value=qmode;$("qdraw").disabled=qmode==="full";tr=g("xc_tr",tr);store.set("xc_tr",tr);trPre=g("xc_trpre",trPre);trActive=g("xc_tractive",trActive);trPersist();
+  active=g("xc_active",active);kinds=g("xc_kinds",kinds);gmap=g("xc_gmap",gmap);order=g("xc_sort",order);draw=g("xc_draw",draw);preAhead=g("xc_ahead",preAhead);store.set("xc_ahead",preAhead);$("ahead").value=String(preAhead);suggMode=g("xc_sugg",suggMode);store.set("xc_sugg",suggMode);qmode=g("xc_qmode",qmode);store.set("xc_qmode",qmode);$("qmode").value=qmode;$("qdraw").disabled=qmode==="full";tr=g("xc_tr",tr);store.set("xc_tr",tr);trPre=g("xc_trpre",trPre);trActive=g("xc_tractive",trActive);trPersist();
   regData=g("xc_regdata",regData);store.set("xc_regdata",regData);redSel=g("xc_red",redSel);redSel.reg=redSel.reg.filter(id=>regOf(id));store.set("xc_red",redSel);renderRegSettings();renderRegBoxes();
   helpOn=normHelp(g("xc_help",helpOn));store.set("xc_help",helpOn);setHelpBoxes();
   const h=g("xc_hist",null);if(h)store.set("xc_hist",h);
@@ -1369,6 +1437,8 @@ $("fsoff").onclick=async()=>{fsHandle=null;fsReady=false;fsErr="";await idbSet("
   }catch(e){}
   renderFs();
 })();
+$("ahead").value=String(preAhead);
+$("ahead").onchange=()=>{preAhead=+$("ahead").value;store.set("xc_ahead",preAhead);if(state==="run"&&cur)for(let k=1;k<=preAhead;k++)warm(session.n+k)};
 $("key").value=key;$("kind").value=kind;
 $("save").onclick=()=>{key=$("key").value.trim();kind=$("kind").value;cache={};store.set("xc_key",key);store.set("xc_kind",kind);$("saved").textContent="Enregistré.";if(state==="idle")showIdle()};
 $("reset").onclick=()=>{stats={};statsFull={};score={ok:0,n:0};store.set("xc_stats",stats);store.set("xc_statsfull",statsFull);$("saved").textContent="Scores remis à zéro."};
